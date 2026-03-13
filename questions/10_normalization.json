@@ -1,0 +1,239 @@
+[
+  {
+    "id": 179,
+    "category": "normalization",
+    "title": "识别第一范式违反",
+    "difficulty": 2,
+    "description": "以下设计违反了第一范式（1NF）：订单表中有一列 products 存储了逗号分隔的商品名称。请解释问题并给出正确设计。",
+    "knowledge_points": "本题考察第一范式（1NF）。1NF 要求每个字段只存储原子值（不可再分），不能用逗号分隔存多个值。",
+    "tech_tips": "1NF: 原子值, 无重复组; 违反1NF: 逗号分隔多值, 重复列(phone1, phone2); 解决: 拆分为关联表",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "识别问题：products 列存储了多个值"
+      },
+      {
+        "step": 2,
+        "hint": "拆分为 orders 表和 order_items 表"
+      }
+    ],
+    "tips": [
+      "1NF 是数据库设计的最基本要求",
+      "逗号分隔值会导致查询、更新、统计都非常困难"
+    ],
+    "hint": "逗号分隔多值违反1NF，应拆分为关联表",
+    "type": "design",
+    "answer_sql": "-- 错误设计（违反1NF）：\n-- CREATE TABLE bad_orders (\n--   id UUID PRIMARY KEY,\n--   products TEXT  -- 存储 'iPhone, MacBook, AirPods'\n-- );\n\n-- 正确设计（符合1NF）：\nCREATE TABLE correct_orders (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  order_number VARCHAR(30) NOT NULL\n);\n\nCREATE TABLE correct_order_items (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  order_id UUID NOT NULL REFERENCES correct_orders(id),\n  product_name VARCHAR(255) NOT NULL,\n  quantity INT NOT NULL DEFAULT 1\n);",
+    "answer_explanation": "逗号分隔存储违反1NF：无法单独查询某商品、无法统计商品数量、无法建立外键关系。拆分为 orders + order_items 后，每行只存一个商品，满足1NF的原子性要求。",
+    "tags": [
+      "1NF",
+      "原子值",
+      "范式"
+    ]
+  },
+  {
+    "id": 180,
+    "category": "normalization",
+    "title": "识别第二范式违反",
+    "difficulty": 3,
+    "description": "以下设计违反了第二范式（2NF）：订单明细表中同时存储了商品名称和商品分类。当复合主键为 (order_id, product_id) 时，product_category 只依赖于 product_id 而非整个复合键。",
+    "knowledge_points": "本题考察第二范式（2NF）。2NF 在1NF基础上要求非主键列完全依赖于整个主键，不能部分依赖。",
+    "tech_tips": "2NF: 消除部分依赖; 部分依赖: 非键列只依赖复合主键的一部分; 解决: 拆分表，让部分依赖的列移到它依赖的实体表中",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "识别部分依赖：product_category 只依赖 product_id"
+      },
+      {
+        "step": 2,
+        "hint": "将 product_category 移到 products 表"
+      }
+    ],
+    "tips": [
+      "单列主键的表自动满足2NF",
+      "只有复合主键才可能违反2NF"
+    ],
+    "hint": "部分依赖 → 拆分到正确的表",
+    "type": "design",
+    "answer_sql": "-- 违反2NF（product_category 只依赖 product_id，不依赖 order_id）：\n-- CREATE TABLE bad_order_items (\n--   order_id UUID REFERENCES orders(id),\n--   product_id UUID REFERENCES products(id),\n--   quantity INT,\n--   product_name VARCHAR(255),    -- 部分依赖 product_id\n--   product_category VARCHAR(100), -- 部分依赖 product_id\n--   PRIMARY KEY (order_id, product_id)\n-- );\n\n-- 正确设计（符合2NF）：\n-- products 表存储商品信息\n-- order_items 表只存储订单相关的列\nSELECT\n  '订单明细应只存: order_id, product_id, quantity, unit_price, line_total' AS correct_order_items,\n  '商品信息应在 products 表: name, category_id, base_price' AS correct_products;",
+    "answer_explanation": "product_name 和 product_category 只依赖 product_id（复合主键的一部分），这是部分依赖。解决方案：这些信息存在 products 表中，order_items 只存 product_id 引用。但实践中 product_name 常冗余存储作为历史快照。",
+    "tags": [
+      "2NF",
+      "部分依赖",
+      "范式"
+    ]
+  },
+  {
+    "id": 181,
+    "category": "normalization",
+    "title": "识别第三范式违反",
+    "difficulty": 3,
+    "description": "以下设计违反了第三范式（3NF）：员工表中存储了部门名称。部门名称依赖于 department_id 而非员工主键，形成传递依赖。",
+    "knowledge_points": "本题考察第三范式（3NF）。3NF 在2NF基础上要求非主键列不能传递依赖于主键（通过其他非主键列间接依赖）。",
+    "tech_tips": "3NF: 消除传递依赖; 传递依赖: A→B→C (employee_id→department_id→department_name); 解决: 拆分为独立表",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "识别传递依赖：employee → department_id → department_name"
+      },
+      {
+        "step": 2,
+        "hint": "将 department_name 移到 departments 表"
+      }
+    ],
+    "tips": [
+      "3NF 的口诀：非键属性必须直接依赖于主键，不通过其他非键属性间接依赖"
+    ],
+    "hint": "传递依赖 → 拆分独立表",
+    "type": "design",
+    "answer_sql": "-- 违反3NF（department_name 通过 department_id 传递依赖于 employee_id）：\n-- CREATE TABLE bad_employees (\n--   id UUID PRIMARY KEY,\n--   name VARCHAR(100),\n--   department_id UUID,\n--   department_name VARCHAR(100),  -- 传递依赖！\n--   department_manager VARCHAR(100) -- 传递依赖！\n-- );\n\n-- 正确设计（符合3NF）：\nSELECT\n  'employees: id, name, department_id(FK)' AS employees_table,\n  'departments: id, name, manager_id' AS departments_table,\n  '通过 JOIN 获取部门名称，避免传递依赖' AS solution;",
+    "answer_explanation": "department_name 和 department_manager 通过 department_id 间接依赖于 employee_id，这是传递依赖。它们应存在 departments 表中。查询时通过 JOIN 获取。3NF 减少数据冗余，避免更新异常。",
+    "tags": [
+      "3NF",
+      "传递依赖",
+      "范式"
+    ]
+  },
+  {
+    "id": 182,
+    "category": "normalization",
+    "title": "反范式化——合理的冗余",
+    "difficulty": 3,
+    "description": "解释为什么 order_items 表中冗余存储了 product_name 和 unit_price，以及这种设计的合理性。",
+    "knowledge_points": "本题考察反范式化。有时为了查询性能或业务需求，会故意保留一些冗余数据。关键是理解取舍。",
+    "tech_tips": "反范式化: 故意违反范式保留冗余; 常见场景: 历史快照(下单时价格), 高频读取(避免JOIN), 汇总表(预计算); 代价: 数据一致性风险",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "识别 order_items 中的冗余列"
+      },
+      {
+        "step": 2,
+        "hint": "分析冗余的业务合理性"
+      }
+    ],
+    "tips": [
+      "order_items.product_name 是下单时的商品名快照",
+      "如果商品改名，历史订单应该保持原名"
+    ],
+    "hint": "下单时的快照数据是合理的冗余",
+    "type": "design",
+    "answer_sql": "-- order_items 表中的冗余设计（合理的反范式化）：\nSELECT\n  oi.product_name,  -- 冗余！products.name 可能已更改\n  oi.sku,           -- 冗余！products.sku 可能已更改\n  oi.unit_price,    -- 冗余！products.base_price 可能已变动\n  p.name AS current_name,\n  p.base_price AS current_price\nFROM order_items oi\nJOIN products p ON p.id = oi.product_id\nWHERE oi.unit_price != p.base_price  -- 找出价格已变的订单\nLIMIT 10;",
+    "answer_explanation": "order_items 冗余存储商品名和价格是合理的反范式化：1) 历史快照——订单记录的是下单时的价格，商品调价不应影响历史订单；2) 性能——高频查询的订单列表不需要 JOIN products 表。代价是数据冗余和空间占用。",
+    "tags": [
+      "反范式化",
+      "数据冗余",
+      "历史快照"
+    ]
+  },
+  {
+    "id": 183,
+    "category": "normalization",
+    "title": "汇总表设计——预计算冗余",
+    "difficulty": 3,
+    "description": "分析数据库中的 report_daily_sales 汇总表设计。解释为什么需要汇总表，以及如何维护其数据一致性。",
+    "knowledge_points": "本题考察汇总表（预计算表）设计。汇总表是一种常见的反范式化手段，用于加速报表查询。",
+    "tech_tips": "汇总表: 预计算聚合结果存储; 维护: 触发器/定时任务/ETL; 权衡: 查询快 vs 数据延迟; 物化视图是另一种方案",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "分析 report_daily_sales 的结构和作用"
+      },
+      {
+        "step": 2,
+        "hint": "与实时查询的性能对比"
+      },
+      {
+        "step": 3,
+        "hint": "数据一致性维护方案"
+      }
+    ],
+    "tips": [
+      "汇总表查询是 O(days)，实时聚合是 O(orders)",
+      "物化视图(MATERIALIZED VIEW)可以替代手动汇总表"
+    ],
+    "hint": "汇总表用空间换时间",
+    "type": "design",
+    "answer_sql": "-- 汇总表 vs 实时查询对比\n-- 1. 汇总表查询（毫秒级）：\nSELECT report_date, total_orders, total_revenue, avg_order_value\nFROM report_daily_sales\nWHERE report_date BETWEEN '2025-01-01' AND '2025-12-31'\nORDER BY report_date;\n\n-- 2. 实时聚合查询（可能秒级）：\n-- SELECT placed_at::date, COUNT(*), SUM(grand_total), AVG(grand_total)\n-- FROM orders\n-- WHERE placed_at BETWEEN '2025-01-01' AND '2025-12-31'\n-- GROUP BY placed_at::date;\n\n-- 3. 物化视图方案：\n-- CREATE MATERIALIZED VIEW mv_daily_sales AS\n-- SELECT placed_at::date AS report_date, COUNT(*), SUM(grand_total)\n-- FROM orders GROUP BY placed_at::date;\n-- REFRESH MATERIALIZED VIEW CONCURRENTLY mv_daily_sales;",
+    "answer_explanation": "汇总表将 O(百万订单) 的聚合预计算为 O(天数) 的查询，查询速度提升数个数量级。代价是数据有延迟且需要维护。物化视图（MATERIALIZED VIEW）提供了更优雅的方案，支持 REFRESH CONCURRENTLY 不锁表刷新。",
+    "tags": [
+      "汇总表",
+      "物化视图",
+      "反范式化",
+      "性能"
+    ]
+  },
+  {
+    "id": 184,
+    "category": "normalization",
+    "title": "BCNF——超越第三范式",
+    "difficulty": 4,
+    "description": "解释 BCNF（Boyce-Codd 范式）与 3NF 的区别。给出一个满足 3NF 但违反 BCNF 的例子。",
+    "knowledge_points": "本题考察 BCNF。BCNF 要求每个决定因素都是候选键。在大多数情况下 3NF = BCNF，只有特殊的多候选键场景才会不同。",
+    "tech_tips": "BCNF: 每个函数依赖的左边都是超键; 3NF 允许右边是主属性的非超键依赖; 实践中两者差异很小",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "理解函数依赖和候选键"
+      },
+      {
+        "step": 2,
+        "hint": "构造一个3NF但非BCNF的例子"
+      },
+      {
+        "step": 3,
+        "hint": "将其分解为满足BCNF的表"
+      }
+    ],
+    "tips": [
+      "在实际开发中，达到3NF已经足够",
+      "过度范式化会增加 JOIN 数量影响性能"
+    ],
+    "hint": "BCNF = 所有决定因素都是候选键",
+    "type": "design",
+    "answer_sql": "-- 满足3NF但违反BCNF的经典例子：学生选课\n-- 表: student_courses(student_id, course, instructor)\n-- 函数依赖:\n--   (student_id, course) → instructor  -- 学生选课确定讲师\n--   instructor → course               -- 一个讲师只教一门课\n-- instructor 不是候选键，但它决定了 course，违反BCNF\n\n-- BCNF 分解：\n-- instructor_courses(instructor, course)  -- instructor → course\n-- student_instructors(student_id, instructor)  -- 学生选哪个讲师\n\nSELECT\n  '实践建议：达到3NF即可，BCNF分解可能导致无法保持所有函数依赖' AS advice,\n  '数据库设计是工程权衡，不是纯学术追求' AS note;",
+    "answer_explanation": "BCNF 比 3NF 更严格：要求每个函数依赖的左边都是候选键。违反场景很少见（需要多个重叠候选键）。实践中达到 3NF 就足够了，过度范式化反而会增加查询复杂度。",
+    "tags": [
+      "BCNF",
+      "3NF",
+      "函数依赖",
+      "范式理论"
+    ]
+  },
+  {
+    "id": 185,
+    "category": "normalization",
+    "title": "范式化 vs 反范式化决策",
+    "difficulty": 4,
+    "description": "综合分析：在本电商数据库中，哪些地方使用了范式化设计，哪些地方使用了反范式化。评估这些决策是否合理。",
+    "knowledge_points": "本题考察范式化与反范式化的工程权衡。好的数据库设计不是教条地追求高范式，而是根据业务需求做出合理取舍。",
+    "tech_tips": "范式化: 减少冗余、保证一致性; 反范式化: 提高读性能、简化查询; 原则: 写多用范式化，读多用反范式化",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "识别范式化设计：users + user_profiles, products + product_categories"
+      },
+      {
+        "step": 2,
+        "hint": "识别反范式化设计：order_items.product_name, report_daily_sales"
+      },
+      {
+        "step": 3,
+        "hint": "分析各自的合理性"
+      }
+    ],
+    "tips": [
+      "没有一种设计适合所有场景",
+      "DDD（领域驱动设计）中的聚合根概念也影响表设计"
+    ],
+    "hint": "根据读写比例和业务需求做决策",
+    "type": "design",
+    "answer_sql": "-- 本库中的范式化与反范式化设计分析\nSELECT '范式化' AS type, 'users + user_profiles' AS example,\n       '用户基础信息与扩展信息分离，减少宽表' AS reason\nUNION ALL\nSELECT '范式化', 'products + product_categories + brands',\n       '商品、分类、品牌独立建表，避免数据冗余'\nUNION ALL\nSELECT '反范式化', 'order_items.product_name/sku/unit_price',\n       '订单快照：下单后商品信息变更不影响历史订单'\nUNION ALL\nSELECT '反范式化', 'report_daily_sales/report_monthly_sales',\n       '汇总表：预计算避免大表实时聚合'\nUNION ALL\nSELECT '反范式化', 'posts.view_count/like_count/comment_count',\n       '计数器冗余：避免每次显示都 COUNT 关联表';",
+    "answer_explanation": "核心原则：1) 需要事务一致性的用范式化（如库存、支付）；2) 需要历史快照的用反范式化（如订单明细）；3) 读密集型场景用汇总表或物化视图。好的设计在一致性和性能之间找到平衡。",
+    "tags": [
+      "范式化",
+      "反范式化",
+      "设计权衡"
+    ]
+  }
+]

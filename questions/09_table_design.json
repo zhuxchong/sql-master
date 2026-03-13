@@ -1,0 +1,290 @@
+[
+  {
+    "id": 171,
+    "category": "table_design",
+    "title": "基础建表——用户表设计",
+    "difficulty": 2,
+    "description": "设计一个用户表，包含ID（UUID主键）、邮箱（唯一非空）、用户名（唯一非空）、密码哈希（非空）、手机号（可选）、是否激活（默认true）、创建和更新时间（默认当前时间）。",
+    "knowledge_points": "本题考察基础建表语法。CREATE TABLE 定义表结构，包括列名、数据类型、约束（PRIMARY KEY, UNIQUE, NOT NULL, DEFAULT）。",
+    "tech_tips": "UUID - 通用唯一标识符; VARCHAR(n) - 可变长字符串; BOOLEAN DEFAULT TRUE - 布尔默认值; TIMESTAMPTZ DEFAULT NOW() - 默认时间戳",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "CREATE TABLE 语句"
+      },
+      {
+        "step": 2,
+        "hint": "定义列：类型 + 约束"
+      },
+      {
+        "step": 3,
+        "hint": "UUID 主键用 uuid_generate_v4() 或 gen_random_uuid()"
+      }
+    ],
+    "tips": [
+      "UUID 比自增ID更适合分布式系统",
+      "TIMESTAMPTZ 比 TIMESTAMP 更推荐（带时区）"
+    ],
+    "hint": "CREATE TABLE + 列约束",
+    "type": "design",
+    "answer_sql": "CREATE TABLE example_users (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  email VARCHAR(255) NOT NULL UNIQUE,\n  username VARCHAR(60) NOT NULL UNIQUE,\n  password_hash VARCHAR(255) NOT NULL,\n  phone VARCHAR(30),\n  is_active BOOLEAN NOT NULL DEFAULT TRUE,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()\n);",
+    "answer_explanation": "UUID 作为主键避免了自增ID的分布式问题。NOT NULL + UNIQUE 确保邮箱和用户名不为空且唯一。DEFAULT 提供默认值。TIMESTAMPTZ 比 TIMESTAMP 更好，因为它存储时区信息。",
+    "tags": [
+      "CREATE TABLE",
+      "UUID",
+      "约束",
+      "建表"
+    ]
+  },
+  {
+    "id": 172,
+    "category": "table_design",
+    "title": "外键关系设计",
+    "difficulty": 3,
+    "description": "设计订单表和订单明细表的外键关系。订单删除时明细应级联删除，用户删除时订单不能删除（限制）。",
+    "knowledge_points": "本题考察外键约束和级联行为。REFERENCES 定义外键，ON DELETE CASCADE/RESTRICT/SET NULL 控制删除行为。",
+    "tech_tips": "ON DELETE CASCADE - 级联删除; ON DELETE RESTRICT - 禁止删除; ON DELETE SET NULL - 设为NULL; REFERENCES table(col) - 外键引用",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "orders 表：user_id REFERENCES users(id) ON DELETE RESTRICT"
+      },
+      {
+        "step": 2,
+        "hint": "order_items 表：order_id REFERENCES orders(id) ON DELETE CASCADE"
+      }
+    ],
+    "tips": [
+      "CASCADE: 删除父记录时子记录一起删除",
+      "RESTRICT: 有子记录时禁止删除父记录",
+      "SET NULL: 删除父记录时子记录外键设为NULL"
+    ],
+    "hint": "REFERENCES + ON DELETE 策略",
+    "type": "design",
+    "answer_sql": "CREATE TABLE example_orders (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n  order_number VARCHAR(30) NOT NULL UNIQUE,\n  grand_total NUMERIC(14,2) NOT NULL CHECK (grand_total >= 0),\n  status VARCHAR(20) NOT NULL DEFAULT 'pending',\n  placed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()\n);\n\nCREATE TABLE example_order_items (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  order_id UUID NOT NULL REFERENCES example_orders(id) ON DELETE CASCADE,\n  product_name VARCHAR(255) NOT NULL,\n  quantity INT NOT NULL CHECK (quantity > 0),\n  unit_price NUMERIC(12,2) NOT NULL CHECK (unit_price >= 0)\n);",
+    "answer_explanation": "user_id 用 RESTRICT 防止删除有订单的用户（保护数据完整性）。order_id 用 CASCADE 使删除订单时自动删除明细（简化清理逻辑）。选择策略取决于业务需求。",
+    "tags": [
+      "外键",
+      "CASCADE",
+      "RESTRICT",
+      "ON DELETE"
+    ]
+  },
+  {
+    "id": 173,
+    "category": "table_design",
+    "title": "CHECK 约束设计",
+    "difficulty": 3,
+    "description": "为商品表添加各种 CHECK 约束：价格必须 >= 0，比较价格必须 > 基础价格（如果存在），状态只能是预定义值之一。",
+    "knowledge_points": "本题考察 CHECK 约束。CHECK (condition) 确保插入/更新的数据满足条件。可以是简单比较，也可以是跨列条件。",
+    "tech_tips": "CHECK (col >= 0) - 非负约束; CHECK (col IN ('a','b','c')) - 枚举约束; CHECK (col1 IS NULL OR col1 > col2) - 跨列约束",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "CHECK (base_price >= 0)"
+      },
+      {
+        "step": 2,
+        "hint": "CHECK (compare_at_price IS NULL OR compare_at_price > base_price)"
+      },
+      {
+        "step": 3,
+        "hint": "CHECK (status IN ('draft', 'active', 'archived'))"
+      }
+    ],
+    "tips": [
+      "CHECK 约束在 INSERT 和 UPDATE 时都会校验",
+      "跨列 CHECK 需考虑 NULL 值"
+    ],
+    "hint": "CHECK 约束的各种用法",
+    "type": "design",
+    "answer_sql": "CREATE TABLE example_products (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  name VARCHAR(255) NOT NULL,\n  base_price NUMERIC(12,2) NOT NULL CHECK (base_price >= 0),\n  compare_at_price NUMERIC(12,2) CHECK (compare_at_price IS NULL OR compare_at_price > base_price),\n  cost_price NUMERIC(12,2) CHECK (cost_price IS NULL OR cost_price >= 0),\n  weight_kg NUMERIC(8,3) CHECK (weight_kg IS NULL OR weight_kg > 0),\n  status VARCHAR(20) NOT NULL DEFAULT 'draft'\n    CHECK (status IN ('draft', 'active', 'archived', 'discontinued')),\n  quantity INT NOT NULL DEFAULT 0 CHECK (quantity >= 0)\n);",
+    "answer_explanation": "CHECK 约束保证数据有效性：价格非负、比较价高于基础价（可为NULL时加 IS NULL OR）、状态只能是预定义值。这些约束在数据库层面防止脏数据，比应用层校验更可靠。",
+    "tags": [
+      "CHECK",
+      "约束",
+      "数据完整性"
+    ]
+  },
+  {
+    "id": 174,
+    "category": "table_design",
+    "title": "多对多关系——中间表设计",
+    "difficulty": 3,
+    "description": "设计用户-角色的多对多关系。一个用户可以有多个角色，一个角色可以分配给多个用户。设计中间表 user_roles。",
+    "knowledge_points": "本题考察多对多关系的表设计。多对多关系需要中间表（关联表），中间表通常包含两个外键和额外的元数据。",
+    "tech_tips": "复合主键或唯一约束防止重复; 中间表可携带额外信息（如分配时间、分配者）",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "创建 roles 表"
+      },
+      {
+        "step": 2,
+        "hint": "创建 user_roles 中间表"
+      },
+      {
+        "step": 3,
+        "hint": "添加唯一约束防止重复分配"
+      }
+    ],
+    "tips": [
+      "中间表的主键可以是自增/UUID，也可以用复合主键(user_id, role_id)"
+    ],
+    "hint": "中间表 + 复合唯一约束",
+    "type": "design",
+    "answer_sql": "CREATE TABLE example_user_roles (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n  role_id UUID NOT NULL REFERENCES roles(id) ON DELETE CASCADE,\n  granted_by UUID REFERENCES users(id),\n  granted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  expires_at TIMESTAMPTZ,\n  UNIQUE (user_id, role_id)\n);",
+    "answer_explanation": "中间表 user_roles 连接 users 和 roles 形成多对多关系。UNIQUE (user_id, role_id) 防止重复分配。额外列 granted_by、granted_at 记录分配元数据。CASCADE 删除确保用户/角色删除时清理关联。",
+    "tags": [
+      "多对多",
+      "中间表",
+      "UNIQUE",
+      "外键"
+    ]
+  },
+  {
+    "id": 175,
+    "category": "table_design",
+    "title": "自引用表——树形结构",
+    "difficulty": 3,
+    "description": "设计一个支持树形层级的分类表。每个分类可以有一个父分类，形成多级分类树。",
+    "knowledge_points": "本题考察自引用外键。表的外键引用自身的主键，形成层级关系。适合分类树、组织架构、评论回复等场景。",
+    "tech_tips": "parent_id REFERENCES self(id) - 自引用; parent_id 可为 NULL（顶级节点）; 查询需递归 CTE",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "parent_id UUID REFERENCES categories(id)"
+      },
+      {
+        "step": 2,
+        "hint": "顶级分类的 parent_id 为 NULL"
+      },
+      {
+        "step": 3,
+        "hint": "可选：depth 和 path 列优化查询性能"
+      }
+    ],
+    "tips": [
+      "自引用外键 ON DELETE 策略要慎重选择",
+      "大量层级时可用 path 列（物化路径）优化查询"
+    ],
+    "hint": "parent_id 引用自身主键",
+    "type": "design",
+    "answer_sql": "CREATE TABLE example_categories (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  name VARCHAR(100) NOT NULL,\n  slug VARCHAR(100) NOT NULL UNIQUE,\n  parent_id UUID REFERENCES example_categories(id) ON DELETE SET NULL,\n  depth INT NOT NULL DEFAULT 0,\n  path TEXT,\n  sort_order INT NOT NULL DEFAULT 0,\n  is_active BOOLEAN NOT NULL DEFAULT TRUE,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()\n);\n\nCREATE INDEX idx_example_categories_parent ON example_categories(parent_id);",
+    "answer_explanation": "parent_id 引用自身形成树形结构。ON DELETE SET NULL 使父分类删除时子分类变为顶级。depth 和 path 是冗余字段，避免每次查询都用递归 CTE。path 存储如 '/root/electronics/phones' 的路径。",
+    "tags": [
+      "自引用",
+      "树形结构",
+      "物化路径"
+    ]
+  },
+  {
+    "id": 176,
+    "category": "table_design",
+    "title": "审计日志表设计",
+    "difficulty": 3,
+    "description": "设计审计日志表，记录对数据的所有变更操作。包括操作者、操作类型、目标实体、变更前后的值。",
+    "knowledge_points": "本题考察审计追踪表设计。审计日志是系统安全和合规的重要组成部分。使用 JSONB 存储灵活的变更数据。",
+    "tech_tips": "JSONB 存储变更前后值; entity_type + entity_id 实现多态关联; 只插入不更新（追踪日志不可变）",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "定义 action 类型（INSERT/UPDATE/DELETE）"
+      },
+      {
+        "step": 2,
+        "hint": "entity_type + entity_id 标识被操作的实体"
+      },
+      {
+        "step": 3,
+        "hint": "old_values/new_values 用 JSONB 存储变更"
+      }
+    ],
+    "tips": [
+      "审计日志表通常只有 INSERT 操作，不允许 UPDATE 和 DELETE",
+      "可用触发器自动记录审计日志"
+    ],
+    "hint": "JSONB 存灵活数据 + 多态关联",
+    "type": "design",
+    "answer_sql": "CREATE TABLE example_audit_logs (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  user_id UUID REFERENCES users(id) ON DELETE SET NULL,\n  action VARCHAR(20) NOT NULL CHECK (action IN ('INSERT', 'UPDATE', 'DELETE')),\n  entity_type VARCHAR(100) NOT NULL,\n  entity_id UUID NOT NULL,\n  old_values JSONB,\n  new_values JSONB,\n  ip_address INET,\n  user_agent TEXT,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()\n);\n\nCREATE INDEX idx_example_audit_entity ON example_audit_logs(entity_type, entity_id);\nCREATE INDEX idx_example_audit_user ON example_audit_logs(user_id);\nCREATE INDEX idx_example_audit_time ON example_audit_logs(created_at);",
+    "answer_explanation": "entity_type + entity_id 实现多态关联（可以追踪任何表的变更）。JSONB 存储变更值非常灵活。INET 类型存储IP地址。索引覆盖常见查询模式：按实体查、按用户查、按时间查。",
+    "tags": [
+      "审计日志",
+      "JSONB",
+      "多态关联",
+      "INET"
+    ]
+  },
+  {
+    "id": 177,
+    "category": "table_design",
+    "title": "软删除设计",
+    "difficulty": 3,
+    "description": "实现软删除方案：记录不物理删除，只标记为已删除。设计合适的列和索引。",
+    "knowledge_points": "本题考察软删除设计模式。软删除通过 deleted_at 时间戳或 is_deleted 标志来标记记录，保留数据可恢复性和审计追踪。",
+    "tech_tips": "deleted_at TIMESTAMPTZ NULL - NULL表示未删除; 部分索引 WHERE deleted_at IS NULL 优化查询; 唯一约束需考虑软删除",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "添加 deleted_at TIMESTAMPTZ 列（NULL = 未删除）"
+      },
+      {
+        "step": 2,
+        "hint": "创建部分索引只索引未删除记录"
+      },
+      {
+        "step": 3,
+        "hint": "考虑唯一约束与软删除的兼容"
+      }
+    ],
+    "tips": [
+      "deleted_at 比 is_deleted 更好，因为它同时记录了删除时间",
+      "部分索引可以避免已删除记录占用索引空间"
+    ],
+    "hint": "deleted_at + 部分索引",
+    "type": "design",
+    "answer_sql": "CREATE TABLE example_soft_delete_items (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  name VARCHAR(255) NOT NULL,\n  email VARCHAR(255) NOT NULL,\n  deleted_at TIMESTAMPTZ,\n  deleted_by UUID REFERENCES users(id),\n  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()\n);\n\n-- 部分索引：只索引未删除记录\nCREATE INDEX idx_soft_items_active ON example_soft_delete_items(name)\n  WHERE deleted_at IS NULL;\n\n-- 唯一约束只对未删除记录生效\nCREATE UNIQUE INDEX idx_soft_items_email_unique\n  ON example_soft_delete_items(email)\n  WHERE deleted_at IS NULL;",
+    "answer_explanation": "deleted_at IS NULL 表示未删除。部分索引 WHERE deleted_at IS NULL 只索引活跃记录，减少索引大小。唯一索引加 WHERE deleted_at IS NULL 允许删除后重新使用相同的 email。",
+    "tags": [
+      "软删除",
+      "部分索引",
+      "WHERE条件索引"
+    ]
+  },
+  {
+    "id": 178,
+    "category": "table_design",
+    "title": "EAV 模式——动态属性设计",
+    "difficulty": 4,
+    "description": "设计 EAV（Entity-Attribute-Value）模式来存储商品的动态属性。不同类型的商品有不同的属性。",
+    "knowledge_points": "本题考察 EAV 设计模式。EAV 允许灵活添加属性而不修改表结构。适合属性不确定的场景，但查询性能较差。",
+    "tech_tips": "EAV: entity(商品) + attribute(属性定义) + value(属性值); 优点：灵活; 缺点：查询复杂、无类型约束; 替代方案：JSONB",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "attribute_definitions 表定义属性（名称、类型、选项）"
+      },
+      {
+        "step": 2,
+        "hint": "product_attributes 表存储属性值"
+      },
+      {
+        "step": 3,
+        "hint": "唯一约束确保一个商品一个属性只有一个值"
+      }
+    ],
+    "tips": [
+      "EAV 是经典的灵活方案但有性能问题",
+      "PostgreSQL 的 JSONB 是更现代的替代"
+    ],
+    "hint": "Entity-Attribute-Value 三表模式",
+    "type": "design",
+    "answer_sql": "-- 属性定义表\nCREATE TABLE example_attribute_defs (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  name VARCHAR(100) NOT NULL UNIQUE,\n  data_type VARCHAR(20) NOT NULL CHECK (data_type IN ('string', 'number', 'boolean', 'date')),\n  unit VARCHAR(20),\n  options JSONB\n);\n\n-- 属性值表（EAV）\nCREATE TABLE example_product_attrs (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,\n  attribute_id UUID NOT NULL REFERENCES example_attribute_defs(id) ON DELETE CASCADE,\n  value_text TEXT,\n  value_numeric NUMERIC,\n  value_boolean BOOLEAN,\n  value_date DATE,\n  UNIQUE (product_id, attribute_id)\n);",
+    "answer_explanation": "EAV 模式将属性从列变为行。attribute_defs 定义属性元数据，product_attrs 存储实际值。多个 value_* 列用于不同数据类型。UNIQUE (product_id, attribute_id) 确保每个属性只有一个值。",
+    "tags": [
+      "EAV",
+      "动态属性",
+      "灵活设计"
+    ]
+  }
+]

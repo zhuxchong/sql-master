@@ -1,0 +1,2592 @@
+[
+  {
+    "id": 1,
+    "category": "basic_query",
+    "title": "查找活跃用户",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "SELECT",
+      "WHERE",
+      "ORDER BY",
+      "LIMIT"
+    ]
+  },
+  {
+    "id": 2,
+    "category": "basic_query",
+    "title": "搜索特定品牌",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "ILIKE",
+      "LIKE",
+      "模糊查询"
+    ]
+  },
+  {
+    "id": 3,
+    "category": "basic_query",
+    "title": "查找价格区间内的商品",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "BETWEEN",
+      "WHERE",
+      "ORDER BY"
+    ]
+  },
+  {
+    "id": 4,
+    "category": "basic_query",
+    "title": "查找特定状态的订单",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "IN",
+      "WHERE",
+      "ORDER BY"
+    ]
+  },
+  {
+    "id": 5,
+    "category": "basic_query",
+    "title": "去重查询商品类别",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "DISTINCT",
+      "SELECT"
+    ]
+  },
+  {
+    "id": 6,
+    "category": "basic_query",
+    "title": "处理 NULL 值",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "IS NULL",
+      "NULL处理",
+      "WHERE"
+    ]
+  },
+  {
+    "id": 7,
+    "category": "basic_query",
+    "title": "多条件组合查询员工信息",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "WHERE",
+      "AND",
+      "比较运算符",
+      "ORDER BY"
+    ]
+  },
+  {
+    "id": 8,
+    "category": "basic_query",
+    "title": "用 OR 和优先级查找商品",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "OR",
+      "AND",
+      "运算符优先级",
+      "括号"
+    ]
+  },
+  {
+    "id": 9,
+    "category": "basic_query",
+    "title": "计算数据行数",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "COUNT",
+      "FILTER",
+      "聚合函数"
+    ]
+  },
+  {
+    "id": 10,
+    "category": "basic_query",
+    "title": "使用 COALESCE 处理默认值",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "COALESCE",
+      "NULL处理",
+      "函数"
+    ]
+  },
+  {
+    "id": 11,
+    "category": "basic_query",
+    "title": "使用 CASE WHEN 进行条件分类",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "CASE WHEN",
+      "GROUP BY",
+      "COUNT",
+      "条件表达式"
+    ]
+  },
+  {
+    "id": 12,
+    "category": "basic_query",
+    "title": "日期范围查询",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "日期查询",
+      "WHERE",
+      "时间范围"
+    ]
+  },
+  {
+    "id": 13,
+    "category": "basic_query",
+    "title": "使用 OFFSET 分页",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "LIMIT",
+      "OFFSET",
+      "分页"
+    ]
+  },
+  {
+    "id": 14,
+    "category": "basic_query",
+    "title": "字符串函数的使用",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "UPPER",
+      "字符串连接",
+      "字符串函数"
+    ]
+  },
+  {
+    "id": 15,
+    "category": "basic_query",
+    "title": "用 NOT IN 排除特定值",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "NOT IN",
+      "WHERE",
+      "排除查询"
+    ]
+  },
+  {
+    "id": 16,
+    "category": "basic_query",
+    "title": "使用 EXTRACT 提取日期部分",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "EXTRACT",
+      "日期函数",
+      "GROUP BY"
+    ]
+  },
+  {
+    "id": 17,
+    "category": "basic_query",
+    "title": "多列排序",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "ORDER BY",
+      "多列排序"
+    ]
+  },
+  {
+    "id": 18,
+    "category": "basic_query",
+    "title": "使用 EXISTS 检查关联数据",
+    "difficulty": 1,
+    "type": "query",
+    "tags": [
+      "EXISTS",
+      "子查询",
+      "关联查询"
+    ]
+  },
+  {
+    "id": 19,
+    "category": "join",
+    "title": "商品与品牌关联查询",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "LEFT JOIN",
+      "表别名"
+    ]
+  },
+  {
+    "id": 20,
+    "category": "join",
+    "title": "订单与用户信息关联",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "INNER JOIN",
+      "WHERE"
+    ]
+  },
+  {
+    "id": 21,
+    "category": "join",
+    "title": "三表关联——订单明细完整信息",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "多表JOIN",
+      "LEFT JOIN",
+      "INTERVAL"
+    ]
+  },
+  {
+    "id": 22,
+    "category": "join",
+    "title": "用户与其角色信息",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "LEFT JOIN",
+      "多对多",
+      "中间表"
+    ]
+  },
+  {
+    "id": 23,
+    "category": "join",
+    "title": "员工与部门信息",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "INNER JOIN",
+      "WHERE",
+      "ORDER BY"
+    ]
+  },
+  {
+    "id": 24,
+    "category": "join",
+    "title": "商品与分类和品牌的多表关联",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "LEFT JOIN",
+      "多表JOIN"
+    ]
+  },
+  {
+    "id": 25,
+    "category": "join",
+    "title": "自关联——查找员工的经理",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "Self JOIN",
+      "LEFT JOIN",
+      "自关联"
+    ]
+  },
+  {
+    "id": 26,
+    "category": "join",
+    "title": "评论与文章和用户的三表关联",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "INNER JOIN",
+      "多表JOIN"
+    ]
+  },
+  {
+    "id": 27,
+    "category": "join",
+    "title": "LEFT JOIN 查找没有订单的用户",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "LEFT JOIN",
+      "IS NULL",
+      "anti-join"
+    ]
+  },
+  {
+    "id": 28,
+    "category": "join",
+    "title": "订单与支付信息关联",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "INNER JOIN",
+      "WHERE"
+    ]
+  },
+  {
+    "id": 29,
+    "category": "join",
+    "title": "库存与仓库关联查询",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "INNER JOIN",
+      "多表JOIN",
+      "WHERE"
+    ]
+  },
+  {
+    "id": 30,
+    "category": "join",
+    "title": "CROSS JOIN 生成报表骨架",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "CROSS JOIN",
+      "笛卡尔积"
+    ]
+  },
+  {
+    "id": 31,
+    "category": "join",
+    "title": "JOIN 与聚合——每个品牌的商品数量",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "JOIN",
+      "GROUP BY",
+      "COUNT",
+      "AVG"
+    ]
+  },
+  {
+    "id": 32,
+    "category": "join",
+    "title": "每个用户的订单总额",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "JOIN",
+      "GROUP BY",
+      "SUM",
+      "ORDER BY"
+    ]
+  },
+  {
+    "id": 33,
+    "category": "join",
+    "title": "RIGHT JOIN 查找没有商品的品牌",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "RIGHT JOIN",
+      "anti-join",
+      "IS NULL"
+    ]
+  },
+  {
+    "id": 34,
+    "category": "join",
+    "title": "FULL OUTER JOIN 对比数据",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "FULL OUTER JOIN",
+      "COALESCE",
+      "数据完整性"
+    ]
+  },
+  {
+    "id": 35,
+    "category": "join",
+    "title": "供应商与商品的多条件关联",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "INNER JOIN",
+      "计算列",
+      "NULLIF",
+      "ROUND"
+    ]
+  },
+  {
+    "id": 36,
+    "category": "join",
+    "title": "用户、订单、评价的完整关联",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "INNER JOIN",
+      "多表JOIN",
+      "WHERE"
+    ]
+  },
+  {
+    "id": 37,
+    "category": "join",
+    "title": "自关联——评论回复树",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "Self JOIN",
+      "LEFT JOIN",
+      "GROUP BY",
+      "COUNT"
+    ]
+  },
+  {
+    "id": 38,
+    "category": "join",
+    "title": "用户关注关系查询",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "Self JOIN",
+      "去重",
+      "社交关系"
+    ]
+  },
+  {
+    "id": 39,
+    "category": "join",
+    "title": "商品标签关联查询",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "JOIN",
+      "STRING_AGG",
+      "多对多",
+      "GROUP BY"
+    ]
+  },
+  {
+    "id": 40,
+    "category": "join",
+    "title": "JOIN 条件放 ON 还是 WHERE 的区别",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "LEFT JOIN",
+      "ON vs WHERE",
+      "GROUP BY"
+    ]
+  },
+  {
+    "id": 41,
+    "category": "join",
+    "title": "多条件 JOIN——匹配最佳供应商",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "JOIN",
+      "子查询",
+      "MIN",
+      "相关子查询"
+    ]
+  },
+  {
+    "id": 42,
+    "category": "join",
+    "title": "USING 简写 JOIN 条件",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "JOIN",
+      "USING",
+      "多对多"
+    ]
+  },
+  {
+    "id": 43,
+    "category": "join",
+    "title": "复杂五表关联——完整订单报表",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "多表JOIN",
+      "LEFT JOIN",
+      "INNER JOIN",
+      "复杂查询"
+    ]
+  },
+  {
+    "id": 44,
+    "category": "aggregation",
+    "title": "基础聚合——订单统计概览",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "COUNT",
+      "SUM",
+      "AVG",
+      "MAX",
+      "MIN"
+    ]
+  },
+  {
+    "id": 45,
+    "category": "aggregation",
+    "title": "GROUP BY——按状态统计订单",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "GROUP BY",
+      "COUNT",
+      "SUM"
+    ]
+  },
+  {
+    "id": 46,
+    "category": "aggregation",
+    "title": "HAVING——筛选高消费用户",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "HAVING",
+      "GROUP BY",
+      "SUM",
+      "JOIN"
+    ]
+  },
+  {
+    "id": 47,
+    "category": "aggregation",
+    "title": "COUNT(DISTINCT) 去重计数",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "COUNT DISTINCT",
+      "多表JOIN",
+      "GROUP BY"
+    ]
+  },
+  {
+    "id": 48,
+    "category": "aggregation",
+    "title": "多列 GROUP BY——按月按状态统计",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "GROUP BY",
+      "DATE_TRUNC",
+      "多维分析"
+    ]
+  },
+  {
+    "id": 49,
+    "category": "aggregation",
+    "title": "条件聚合——FILTER 子句",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "FILTER",
+      "条件聚合",
+      "COUNT"
+    ]
+  },
+  {
+    "id": 50,
+    "category": "aggregation",
+    "title": "CASE WHEN 条件聚合",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "CASE WHEN",
+      "SUM",
+      "条件聚合",
+      "占比计算"
+    ]
+  },
+  {
+    "id": 51,
+    "category": "aggregation",
+    "title": "按星期几统计订单量",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "EXTRACT",
+      "GROUP BY",
+      "TO_CHAR",
+      "日期分析"
+    ]
+  },
+  {
+    "id": 52,
+    "category": "aggregation",
+    "title": "嵌套聚合——平均评分最高的品牌",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "GROUP BY",
+      "HAVING",
+      "AVG",
+      "多表JOIN"
+    ]
+  },
+  {
+    "id": 53,
+    "category": "aggregation",
+    "title": "按月统计新增用户与订单",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "CTE",
+      "FULL JOIN",
+      "DATE_TRUNC",
+      "COALESCE"
+    ]
+  },
+  {
+    "id": 54,
+    "category": "aggregation",
+    "title": "分组排序——每个部门薪资最高的员工",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "DISTINCT ON",
+      "GROUP BY",
+      "MAX",
+      "每组取最值"
+    ]
+  },
+  {
+    "id": 55,
+    "category": "aggregation",
+    "title": "统计各分类的商品和库存",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "COUNT DISTINCT",
+      "LEFT JOIN",
+      "GROUP BY",
+      "SUM"
+    ]
+  },
+  {
+    "id": 56,
+    "category": "aggregation",
+    "title": "GROUP BY ROLLUP 汇总",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "ROLLUP",
+      "GROUPING",
+      "GROUP BY",
+      "汇总"
+    ]
+  },
+  {
+    "id": 57,
+    "category": "aggregation",
+    "title": "统计用户行为漏斗",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "子查询",
+      "COUNT DISTINCT",
+      "漏斗分析"
+    ]
+  },
+  {
+    "id": 58,
+    "category": "aggregation",
+    "title": "按时间段分组——每小时订单量",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "EXTRACT",
+      "GROUP BY",
+      "时间分析"
+    ]
+  },
+  {
+    "id": 59,
+    "category": "aggregation",
+    "title": "聚合后排名——Top N 品类",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "GROUP BY",
+      "SUM",
+      "LIMIT",
+      "Top N"
+    ]
+  },
+  {
+    "id": 60,
+    "category": "aggregation",
+    "title": "百分比统计——各状态订单占比",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "GROUP BY",
+      "窗口函数",
+      "占比计算"
+    ]
+  },
+  {
+    "id": 61,
+    "category": "aggregation",
+    "title": "STRING_AGG 合并分组内容",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "STRING_AGG",
+      "LATERAL",
+      "子查询"
+    ]
+  },
+  {
+    "id": 62,
+    "category": "aggregation",
+    "title": "日环比增长率计算",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "LAG",
+      "窗口函数",
+      "CTE",
+      "环比",
+      "增长率"
+    ]
+  },
+  {
+    "id": 63,
+    "category": "aggregation",
+    "title": "GROUPING SETS 多维分析",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "GROUPING SETS",
+      "GROUP BY",
+      "多维分析"
+    ]
+  },
+  {
+    "id": 64,
+    "category": "aggregation",
+    "title": "复合聚合——用户 RFM 分析",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "MAX",
+      "COUNT",
+      "SUM",
+      "RFM分析"
+    ]
+  },
+  {
+    "id": 65,
+    "category": "aggregation",
+    "title": "嵌套 GROUP BY——先聚合再聚合",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "子查询",
+      "嵌套聚合",
+      "AVG",
+      "COUNT"
+    ]
+  },
+  {
+    "id": 66,
+    "category": "aggregation",
+    "title": "数组聚合——ARRAY_AGG",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "ARRAY_AGG",
+      "GROUP BY",
+      "数组"
+    ]
+  },
+  {
+    "id": 67,
+    "category": "aggregation",
+    "title": "聚合中使用 DISTINCT 和 FILTER 的组合",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "COUNT",
+      "COUNT DISTINCT",
+      "SUM",
+      "FILTER",
+      "综合聚合"
+    ]
+  },
+  {
+    "id": 68,
+    "category": "subquery_cte",
+    "title": "标量子查询——高于平均价的商品",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "标量子查询",
+      "AVG",
+      "WHERE"
+    ]
+  },
+  {
+    "id": 69,
+    "category": "subquery_cte",
+    "title": "IN 子查询——购买过特定品牌的用户",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "IN子查询",
+      "嵌套子查询"
+    ]
+  },
+  {
+    "id": 70,
+    "category": "subquery_cte",
+    "title": "EXISTS 子查询——有评论的文章",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "EXISTS",
+      "相关子查询"
+    ]
+  },
+  {
+    "id": 71,
+    "category": "subquery_cte",
+    "title": "NOT EXISTS——从未被购买的商品",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "NOT EXISTS",
+      "反连接",
+      "安全"
+    ]
+  },
+  {
+    "id": 72,
+    "category": "subquery_cte",
+    "title": "相关子查询——每个商品的最新评价",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "相关子查询",
+      "LIMIT",
+      "SELECT子查询"
+    ]
+  },
+  {
+    "id": 73,
+    "category": "subquery_cte",
+    "title": "FROM 子查询——派生表",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "FROM子查询",
+      "派生表",
+      "NTILE"
+    ]
+  },
+  {
+    "id": 74,
+    "category": "subquery_cte",
+    "title": "基础 CTE——WITH 简化查询",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "CTE",
+      "WITH",
+      "CROSS JOIN"
+    ]
+  },
+  {
+    "id": 75,
+    "category": "subquery_cte",
+    "title": "多 CTE 链式查询",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "多CTE",
+      "链式查询",
+      "WITH"
+    ]
+  },
+  {
+    "id": 76,
+    "category": "subquery_cte",
+    "title": "WITH RECURSIVE——部门层级展开",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "WITH RECURSIVE",
+      "递归CTE",
+      "树结构"
+    ]
+  },
+  {
+    "id": 77,
+    "category": "subquery_cte",
+    "title": "WITH RECURSIVE——员工管理链",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "WITH RECURSIVE",
+      "自关联",
+      "管理链"
+    ]
+  },
+  {
+    "id": 78,
+    "category": "subquery_cte",
+    "title": "LATERAL JOIN——每组取前N",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "LATERAL JOIN",
+      "每组TopN",
+      "AVG"
+    ]
+  },
+  {
+    "id": 79,
+    "category": "subquery_cte",
+    "title": "子查询 vs JOIN 的选择",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "CTE",
+      "子查询",
+      "比较"
+    ]
+  },
+  {
+    "id": 80,
+    "category": "subquery_cte",
+    "title": "ALL/ANY 子查询比较",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "ALL",
+      "ANY",
+      "子查询比较"
+    ]
+  },
+  {
+    "id": 81,
+    "category": "subquery_cte",
+    "title": "CTE 数据预处理——客户分层",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "CTE",
+      "NTILE",
+      "CASE WHEN",
+      "客户分层"
+    ]
+  },
+  {
+    "id": 82,
+    "category": "subquery_cte",
+    "title": "子查询作为计算列",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "相关子查询",
+      "SELECT子查询",
+      "COUNT",
+      "AVG"
+    ]
+  },
+  {
+    "id": 83,
+    "category": "subquery_cte",
+    "title": "CTE + 窗口函数——销售排名",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "CTE",
+      "RANK",
+      "PARTITION BY",
+      "分组排名"
+    ]
+  },
+  {
+    "id": 84,
+    "category": "subquery_cte",
+    "title": "WITH RECURSIVE——数字序列生成",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "WITH RECURSIVE",
+      "日期序列",
+      "LEFT JOIN"
+    ]
+  },
+  {
+    "id": 85,
+    "category": "subquery_cte",
+    "title": "CTE 用于 DML——更新基于统计的数据",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "CTE",
+      "DML",
+      "聚合"
+    ]
+  },
+  {
+    "id": 86,
+    "category": "subquery_cte",
+    "title": "LATERAL JOIN vs 相关子查询",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "LATERAL JOIN",
+      "每组TopN",
+      "ORDER BY"
+    ]
+  },
+  {
+    "id": 87,
+    "category": "subquery_cte",
+    "title": "子查询实现数据透视",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "CASE WHEN",
+      "数据透视",
+      "行转列"
+    ]
+  },
+  {
+    "id": 88,
+    "category": "subquery_cte",
+    "title": "复杂 CTE——漏斗分析带转化率",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "CTE",
+      "UNION ALL",
+      "LAG",
+      "漏斗分析",
+      "转化率"
+    ]
+  },
+  {
+    "id": 89,
+    "category": "subquery_cte",
+    "title": "WITH RECURSIVE——月度累计销售",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "CTE",
+      "窗口函数",
+      "SUM OVER",
+      "累计计算"
+    ]
+  },
+  {
+    "id": 90,
+    "category": "subquery_cte",
+    "title": "CTE 综合——同期对比分析",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "CTE",
+      "FULL JOIN",
+      "同比分析",
+      "增长率"
+    ]
+  },
+  {
+    "id": 91,
+    "category": "window_function",
+    "title": "ROW_NUMBER——为结果集编号",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "ROW_NUMBER",
+      "PARTITION BY",
+      "窗口函数"
+    ]
+  },
+  {
+    "id": 92,
+    "category": "window_function",
+    "title": "RANK 与 DENSE_RANK 的区别",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "RANK",
+      "DENSE_RANK",
+      "ROW_NUMBER",
+      "排名"
+    ]
+  },
+  {
+    "id": 93,
+    "category": "window_function",
+    "title": "LAG/LEAD——前后行数据",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "LAG",
+      "LEAD",
+      "PARTITION BY",
+      "时间间隔"
+    ]
+  },
+  {
+    "id": 94,
+    "category": "window_function",
+    "title": "运行总计（Running Total）",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "SUM OVER",
+      "运行总计",
+      "累计"
+    ]
+  },
+  {
+    "id": 95,
+    "category": "window_function",
+    "title": "移动平均（Moving Average）",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "AVG OVER",
+      "移动平均",
+      "ROWS BETWEEN"
+    ]
+  },
+  {
+    "id": 96,
+    "category": "window_function",
+    "title": "NTILE——数据分桶",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "NTILE",
+      "分桶",
+      "四分位数"
+    ]
+  },
+  {
+    "id": 97,
+    "category": "window_function",
+    "title": "FIRST_VALUE / LAST_VALUE",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "FIRST_VALUE",
+      "LAST_VALUE",
+      "WINDOW"
+    ]
+  },
+  {
+    "id": 98,
+    "category": "window_function",
+    "title": "PERCENT_RANK——百分位排名",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "PERCENT_RANK",
+      "CUME_DIST",
+      "百分位"
+    ]
+  },
+  {
+    "id": 99,
+    "category": "window_function",
+    "title": "窗口函数实现环比增长",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "LAG",
+      "环比",
+      "增长率"
+    ]
+  },
+  {
+    "id": 100,
+    "category": "window_function",
+    "title": "分组内排名筛选——每品类Top3",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "ROW_NUMBER",
+      "PARTITION BY",
+      "每组TopN"
+    ]
+  },
+  {
+    "id": 101,
+    "category": "window_function",
+    "title": "窗口函数——累计百分比",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "SUM OVER",
+      "帕累托分析",
+      "累计百分比"
+    ]
+  },
+  {
+    "id": 102,
+    "category": "window_function",
+    "title": "ROWS vs RANGE 的区别",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "ROWS",
+      "RANGE",
+      "窗口范围"
+    ]
+  },
+  {
+    "id": 103,
+    "category": "window_function",
+    "title": "窗口函数在 UPDATE 中的应用（模拟）",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "ROW_NUMBER",
+      "标记最新",
+      "PARTITION BY"
+    ]
+  },
+  {
+    "id": 104,
+    "category": "window_function",
+    "title": "连续N天活跃用户",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "ROW_NUMBER",
+      "连续问题",
+      "差值法"
+    ]
+  },
+  {
+    "id": 105,
+    "category": "window_function",
+    "title": "窗口函数——同比数据对比",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "LAG",
+      "同比",
+      "YoY"
+    ]
+  },
+  {
+    "id": 106,
+    "category": "window_function",
+    "title": "窗口函数——部门薪资中位数",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "PERCENTILE_CONT",
+      "中位数",
+      "GROUP BY"
+    ]
+  },
+  {
+    "id": 107,
+    "category": "window_function",
+    "title": "窗口函数——用户首次和最近购买",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "MIN OVER",
+      "MAX OVER",
+      "COUNT OVER"
+    ]
+  },
+  {
+    "id": 108,
+    "category": "window_function",
+    "title": "窗口函数——行间差值计算",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "LAG",
+      "行间差值",
+      "时间序列"
+    ]
+  },
+  {
+    "id": 109,
+    "category": "window_function",
+    "title": "NTH_VALUE——获取第N个值",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "NTH_VALUE",
+      "DISTINCT ON",
+      "WINDOW"
+    ]
+  },
+  {
+    "id": 110,
+    "category": "window_function",
+    "title": "WINDOW 子句复用",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "WINDOW",
+      "RANK",
+      "PERCENT_RANK",
+      "复用"
+    ]
+  },
+  {
+    "id": 111,
+    "category": "window_function",
+    "title": "窗口函数——会话分析",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "LAG",
+      "SUM OVER",
+      "会话化",
+      "Sessionization"
+    ]
+  },
+  {
+    "id": 112,
+    "category": "window_function",
+    "title": "窗口函数——价格异常检测",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "异常检测",
+      "CASE WHEN",
+      "ABS"
+    ]
+  },
+  {
+    "id": 113,
+    "category": "window_function",
+    "title": "窗口函数综合——用户生命周期分析",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "综合",
+      "ROW_NUMBER",
+      "FILTER",
+      "用户分析"
+    ]
+  },
+  {
+    "id": 114,
+    "category": "dml",
+    "title": "INSERT...SELECT——批量创建通知",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "INSERT SELECT",
+      "批量操作"
+    ]
+  },
+  {
+    "id": 115,
+    "category": "dml",
+    "title": "UPSERT——ON CONFLICT 插入或更新",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "UPSERT",
+      "ON CONFLICT",
+      "EXCLUDED"
+    ]
+  },
+  {
+    "id": 116,
+    "category": "dml",
+    "title": "UPDATE...FROM——关联更新",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "UPDATE FROM",
+      "关联更新",
+      "子查询"
+    ]
+  },
+  {
+    "id": 117,
+    "category": "dml",
+    "title": "DELETE...USING——关联删除",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "DELETE",
+      "USING",
+      "数据清理"
+    ]
+  },
+  {
+    "id": 118,
+    "category": "dml",
+    "title": "批量 UPDATE 与 CASE WHEN",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "UPDATE",
+      "CASE WHEN",
+      "批量更新",
+      "CTE"
+    ]
+  },
+  {
+    "id": 119,
+    "category": "dml",
+    "title": "INSERT...RETURNING——插入并返回",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "INSERT",
+      "RETURNING",
+      "UUID"
+    ]
+  },
+  {
+    "id": 120,
+    "category": "dml",
+    "title": "CTE 中的 DML——链式操作",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "可写CTE",
+      "RETURNING",
+      "链式DML"
+    ]
+  },
+  {
+    "id": 121,
+    "category": "dml",
+    "title": "MERGE 模式——同步数据",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "UPSERT",
+      "ON CONFLICT",
+      "MERGE",
+      "ETL"
+    ]
+  },
+  {
+    "id": 122,
+    "category": "dml",
+    "title": "DELETE 与子查询——清理过期数据",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "DELETE",
+      "WHERE",
+      "数据清理"
+    ]
+  },
+  {
+    "id": 123,
+    "category": "dml",
+    "title": "批量 INSERT 与性能优化",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "INSERT",
+      "批量",
+      "VALUES",
+      "性能"
+    ]
+  },
+  {
+    "id": 124,
+    "category": "dml",
+    "title": "UPDATE 限制行数",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "UPDATE",
+      "LIMIT",
+      "分批更新"
+    ]
+  },
+  {
+    "id": 125,
+    "category": "dml",
+    "title": "INSERT...ON CONFLICT 的高级用法",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "UPSERT",
+      "ON CONFLICT",
+      "增量更新"
+    ]
+  },
+  {
+    "id": 126,
+    "category": "dml",
+    "title": "WITH...UPDATE...RETURNING 链式操作",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "可写CTE",
+      "UPDATE",
+      "RETURNING",
+      "原子操作"
+    ]
+  },
+  {
+    "id": 127,
+    "category": "dml",
+    "title": "软删除 vs 硬删除",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "软删除",
+      "硬删除",
+      "UPDATE",
+      "设计模式"
+    ]
+  },
+  {
+    "id": 128,
+    "category": "dml",
+    "title": "INSERT 与 DEFAULT 值",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "INSERT",
+      "DEFAULT",
+      "列默认值"
+    ]
+  },
+  {
+    "id": 129,
+    "category": "dml",
+    "title": "事务控制——BEGIN/COMMIT/ROLLBACK",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "事务",
+      "BEGIN",
+      "COMMIT",
+      "ROLLBACK"
+    ]
+  },
+  {
+    "id": 130,
+    "category": "dml",
+    "title": "UPDATE 使用窗口函数结果",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "UPDATE",
+      "窗口函数",
+      "CTE",
+      "RANK"
+    ]
+  },
+  {
+    "id": 131,
+    "category": "dml",
+    "title": "DELETE CASCADE 与数据完整性",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "外键",
+      "CASCADE",
+      "RESTRICT",
+      "SET NULL"
+    ]
+  },
+  {
+    "id": 132,
+    "category": "dml",
+    "title": "复制表结构和数据",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "CREATE TABLE AS",
+      "LIKE",
+      "表复制"
+    ]
+  },
+  {
+    "id": 133,
+    "category": "performance",
+    "title": "EXPLAIN ANALYZE 基础",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "EXPLAIN ANALYZE",
+      "执行计划",
+      "索引"
+    ]
+  },
+  {
+    "id": 134,
+    "category": "performance",
+    "title": "索引对查询性能的影响",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "索引",
+      "Index Scan",
+      "Seq Scan",
+      "性能对比"
+    ]
+  },
+  {
+    "id": 135,
+    "category": "performance",
+    "title": "复合索引与查询优化",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "复合索引",
+      "前缀原则",
+      "索引设计"
+    ]
+  },
+  {
+    "id": 136,
+    "category": "performance",
+    "title": "COUNT 优化——近似计数",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "COUNT优化",
+      "pg_class",
+      "近似计数"
+    ]
+  },
+  {
+    "id": 137,
+    "category": "performance",
+    "title": "慢查询分析——JOIN 优化",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "JOIN策略",
+      "Nested Loop",
+      "Hash Join",
+      "执行计划"
+    ]
+  },
+  {
+    "id": 138,
+    "category": "performance",
+    "title": "避免 SELECT *",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "SELECT优化",
+      "覆盖索引",
+      "性能"
+    ]
+  },
+  {
+    "id": 139,
+    "category": "performance",
+    "title": "分页优化——Keyset Pagination",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "分页优化",
+      "Keyset Pagination",
+      "OFFSET"
+    ]
+  },
+  {
+    "id": 140,
+    "category": "performance",
+    "title": "部分索引——条件索引",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "部分索引",
+      "Partial Index",
+      "索引优化"
+    ]
+  },
+  {
+    "id": 141,
+    "category": "performance",
+    "title": "CTE 物化与内联",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "CTE物化",
+      "MATERIALIZED",
+      "查询优化"
+    ]
+  },
+  {
+    "id": 142,
+    "category": "performance",
+    "title": "批量操作性能对比",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "COPY",
+      "批量INSERT",
+      "性能对比"
+    ]
+  },
+  {
+    "id": 143,
+    "category": "performance",
+    "title": "表膨胀与 VACUUM",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "VACUUM",
+      "MVCC",
+      "死元组",
+      "表膨胀"
+    ]
+  },
+  {
+    "id": 144,
+    "category": "performance",
+    "title": "查询重写——EXISTS vs IN vs JOIN",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "EXISTS",
+      "IN",
+      "JOIN",
+      "查询重写"
+    ]
+  },
+  {
+    "id": 145,
+    "category": "performance",
+    "title": "索引类型选择",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "索引类型",
+      "B-tree",
+      "GIN",
+      "GiST"
+    ]
+  },
+  {
+    "id": 146,
+    "category": "performance",
+    "title": "连接池与并发查询",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "pg_stat_activity",
+      "连接管理",
+      "并发"
+    ]
+  },
+  {
+    "id": 147,
+    "category": "performance",
+    "title": "统计信息与查询优化器",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "ANALYZE",
+      "pg_stats",
+      "统计信息",
+      "优化器"
+    ]
+  },
+  {
+    "id": 148,
+    "category": "performance",
+    "title": "表分区对性能的影响",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "表分区",
+      "分区裁剪",
+      "PARTITION BY"
+    ]
+  },
+  {
+    "id": 149,
+    "category": "performance",
+    "title": "锁与死锁分析",
+    "difficulty": 5,
+    "type": "query",
+    "tags": [
+      "锁",
+      "pg_locks",
+      "死锁",
+      "并发"
+    ]
+  },
+  {
+    "id": 150,
+    "category": "postgresql",
+    "title": "JSONB 查询——提取 JSON 字段",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "JSONB",
+      "->",
+      "->>",
+      "?",
+      "PostgreSQL特性"
+    ]
+  },
+  {
+    "id": 151,
+    "category": "postgresql",
+    "title": "JSONB 嵌套查询与索引",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "JSONB",
+      "类型转换",
+      "嵌套查询"
+    ]
+  },
+  {
+    "id": 152,
+    "category": "postgresql",
+    "title": "数组操作——ANY 和 ARRAY",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "ANY",
+      "ARRAY",
+      "PostgreSQL特性"
+    ]
+  },
+  {
+    "id": 153,
+    "category": "postgresql",
+    "title": "DISTINCT ON——每组取一条",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "DISTINCT ON",
+      "PostgreSQL特性",
+      "每组取一条"
+    ]
+  },
+  {
+    "id": 154,
+    "category": "postgresql",
+    "title": "generate_series——序列生成",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "generate_series",
+      "LEFT JOIN",
+      "日期序列",
+      "PostgreSQL特性"
+    ]
+  },
+  {
+    "id": 155,
+    "category": "postgresql",
+    "title": "全文搜索——tsvector 和 tsquery",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "全文搜索",
+      "tsvector",
+      "tsquery",
+      "ts_rank"
+    ]
+  },
+  {
+    "id": 156,
+    "category": "postgresql",
+    "title": "EXPLAIN ANALYZE——查询计划分析",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "EXPLAIN ANALYZE",
+      "查询计划",
+      "性能分析"
+    ]
+  },
+  {
+    "id": 157,
+    "category": "postgresql",
+    "title": "UPSERT——INSERT ON CONFLICT",
+    "difficulty": 3,
+    "type": "write",
+    "tags": [
+      "UPSERT",
+      "ON CONFLICT",
+      "INSERT",
+      "PostgreSQL特性"
+    ]
+  },
+  {
+    "id": 158,
+    "category": "postgresql",
+    "title": "LATERAL JOIN——每组 Top-N",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "LATERAL JOIN",
+      "Top-N",
+      "每组前N",
+      "PostgreSQL特性"
+    ]
+  },
+  {
+    "id": 159,
+    "category": "postgresql",
+    "title": "RETURNING 子句",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "RETURNING",
+      "UPDATE",
+      "DML",
+      "PostgreSQL特性"
+    ]
+  },
+  {
+    "id": 160,
+    "category": "postgresql",
+    "title": "字符串函数——CONCAT 与 ||",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "CONCAT",
+      "COALESCE",
+      "LENGTH",
+      "字符串函数"
+    ]
+  },
+  {
+    "id": 161,
+    "category": "postgresql",
+    "title": "日期时间函数——EXTRACT 与 DATE_TRUNC",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "EXTRACT",
+      "DATE_TRUNC",
+      "日期函数",
+      "GROUP BY"
+    ]
+  },
+  {
+    "id": 162,
+    "category": "postgresql",
+    "title": "INTERVAL 日期计算",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "INTERVAL",
+      "NOW()",
+      "日期计算",
+      "NULLS FIRST"
+    ]
+  },
+  {
+    "id": 163,
+    "category": "postgresql",
+    "title": "ARRAY_AGG 与 unnest",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "ARRAY_AGG",
+      "数组",
+      "聚合",
+      "多表关联"
+    ]
+  },
+  {
+    "id": 164,
+    "category": "postgresql",
+    "title": "正则表达式匹配",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "正则表达式",
+      "~",
+      "POSIX",
+      "模式匹配"
+    ]
+  },
+  {
+    "id": 165,
+    "category": "postgresql",
+    "title": "INET 类型与网络地址操作",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "INET",
+      "网络地址",
+      "set_masklen",
+      "network"
+    ]
+  },
+  {
+    "id": 166,
+    "category": "postgresql",
+    "title": "NULLIF 与除零保护",
+    "difficulty": 2,
+    "type": "query",
+    "tags": [
+      "NULLIF",
+      "COALESCE",
+      "除零保护",
+      "计算字段"
+    ]
+  },
+  {
+    "id": 167,
+    "category": "postgresql",
+    "title": "CTE + JSONB 综合报表",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "CTE",
+      "JSONB",
+      "LATERAL",
+      "综合查询"
+    ]
+  },
+  {
+    "id": 168,
+    "category": "postgresql",
+    "title": "自定义排序——array_position",
+    "difficulty": 3,
+    "type": "query",
+    "tags": [
+      "array_position",
+      "自定义排序",
+      "ARRAY",
+      "ORDER BY"
+    ]
+  },
+  {
+    "id": 169,
+    "category": "postgresql",
+    "title": "DO 匿名代码块",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "DO",
+      "PL/pgSQL",
+      "RAISE NOTICE",
+      "匿名代码块"
+    ]
+  },
+  {
+    "id": 170,
+    "category": "postgresql",
+    "title": "jsonb_agg 与 FILTER 综合统计",
+    "difficulty": 4,
+    "type": "query",
+    "tags": [
+      "FILTER",
+      "聚合",
+      "JSONB",
+      "仪表盘",
+      "PostgreSQL特性"
+    ]
+  },
+  {
+    "id": 171,
+    "category": "table_design",
+    "title": "基础建表——用户表设计",
+    "difficulty": 2,
+    "type": "design",
+    "tags": [
+      "CREATE TABLE",
+      "UUID",
+      "约束",
+      "建表"
+    ]
+  },
+  {
+    "id": 172,
+    "category": "table_design",
+    "title": "外键关系设计",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "外键",
+      "CASCADE",
+      "RESTRICT",
+      "ON DELETE"
+    ]
+  },
+  {
+    "id": 173,
+    "category": "table_design",
+    "title": "CHECK 约束设计",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "CHECK",
+      "约束",
+      "数据完整性"
+    ]
+  },
+  {
+    "id": 174,
+    "category": "table_design",
+    "title": "多对多关系——中间表设计",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "多对多",
+      "中间表",
+      "UNIQUE",
+      "外键"
+    ]
+  },
+  {
+    "id": 175,
+    "category": "table_design",
+    "title": "自引用表——树形结构",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "自引用",
+      "树形结构",
+      "物化路径"
+    ]
+  },
+  {
+    "id": 176,
+    "category": "table_design",
+    "title": "审计日志表设计",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "审计日志",
+      "JSONB",
+      "多态关联",
+      "INET"
+    ]
+  },
+  {
+    "id": 177,
+    "category": "table_design",
+    "title": "软删除设计",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "软删除",
+      "部分索引",
+      "WHERE条件索引"
+    ]
+  },
+  {
+    "id": 178,
+    "category": "table_design",
+    "title": "EAV 模式——动态属性设计",
+    "difficulty": 4,
+    "type": "design",
+    "tags": [
+      "EAV",
+      "动态属性",
+      "灵活设计"
+    ]
+  },
+  {
+    "id": 179,
+    "category": "normalization",
+    "title": "识别第一范式违反",
+    "difficulty": 2,
+    "type": "design",
+    "tags": [
+      "1NF",
+      "原子值",
+      "范式"
+    ]
+  },
+  {
+    "id": 180,
+    "category": "normalization",
+    "title": "识别第二范式违反",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "2NF",
+      "部分依赖",
+      "范式"
+    ]
+  },
+  {
+    "id": 181,
+    "category": "normalization",
+    "title": "识别第三范式违反",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "3NF",
+      "传递依赖",
+      "范式"
+    ]
+  },
+  {
+    "id": 182,
+    "category": "normalization",
+    "title": "反范式化——合理的冗余",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "反范式化",
+      "数据冗余",
+      "历史快照"
+    ]
+  },
+  {
+    "id": 183,
+    "category": "normalization",
+    "title": "汇总表设计——预计算冗余",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "汇总表",
+      "物化视图",
+      "反范式化",
+      "性能"
+    ]
+  },
+  {
+    "id": 184,
+    "category": "normalization",
+    "title": "BCNF——超越第三范式",
+    "difficulty": 4,
+    "type": "design",
+    "tags": [
+      "BCNF",
+      "3NF",
+      "函数依赖",
+      "范式理论"
+    ]
+  },
+  {
+    "id": 185,
+    "category": "normalization",
+    "title": "范式化 vs 反范式化决策",
+    "difficulty": 4,
+    "type": "design",
+    "tags": [
+      "范式化",
+      "反范式化",
+      "设计权衡"
+    ]
+  },
+  {
+    "id": 186,
+    "category": "index_strategy",
+    "title": "B-Tree 索引基础",
+    "difficulty": 2,
+    "type": "design",
+    "tags": [
+      "B-Tree",
+      "CREATE INDEX",
+      "索引策略"
+    ]
+  },
+  {
+    "id": 187,
+    "category": "index_strategy",
+    "title": "复合索引与列顺序",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "复合索引",
+      "最左前缀",
+      "列顺序"
+    ]
+  },
+  {
+    "id": 188,
+    "category": "index_strategy",
+    "title": "部分索引——条件索引",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "部分索引",
+      "Partial Index",
+      "条件索引"
+    ]
+  },
+  {
+    "id": 189,
+    "category": "index_strategy",
+    "title": "GIN 索引——全文搜索与 JSONB",
+    "difficulty": 4,
+    "type": "design",
+    "tags": [
+      "GIN",
+      "JSONB索引",
+      "全文搜索索引"
+    ]
+  },
+  {
+    "id": 190,
+    "category": "index_strategy",
+    "title": "覆盖索引——INCLUDE 子句",
+    "difficulty": 4,
+    "type": "design",
+    "tags": [
+      "覆盖索引",
+      "INCLUDE",
+      "Index Only Scan"
+    ]
+  },
+  {
+    "id": 191,
+    "category": "index_strategy",
+    "title": "表达式索引——函数索引",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "表达式索引",
+      "函数索引",
+      "LOWER"
+    ]
+  },
+  {
+    "id": 192,
+    "category": "index_strategy",
+    "title": "索引维护与监控",
+    "difficulty": 4,
+    "type": "design",
+    "tags": [
+      "索引监控",
+      "pg_stat_user_indexes",
+      "索引维护"
+    ]
+  },
+  {
+    "id": 193,
+    "category": "constraints",
+    "title": "EXCLUSION 约束——防止时间重叠",
+    "difficulty": 4,
+    "type": "design",
+    "tags": [
+      "EXCLUSION",
+      "GiST",
+      "范围类型",
+      "时间不重叠"
+    ]
+  },
+  {
+    "id": 194,
+    "category": "constraints",
+    "title": "触发器约束——复杂业务规则",
+    "difficulty": 4,
+    "type": "design",
+    "tags": [
+      "TRIGGER",
+      "触发器",
+      "业务约束",
+      "跨表更新"
+    ]
+  },
+  {
+    "id": 195,
+    "category": "constraints",
+    "title": "域类型与自定义约束",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "DOMAIN",
+      "域类型",
+      "CHECK",
+      "可复用约束"
+    ]
+  },
+  {
+    "id": 196,
+    "category": "partitioning",
+    "title": "范围分区——按时间分区订单表",
+    "difficulty": 4,
+    "type": "design",
+    "tags": [
+      "RANGE分区",
+      "声明式分区",
+      "分区裁剪",
+      "时间序列"
+    ]
+  },
+  {
+    "id": 197,
+    "category": "partitioning",
+    "title": "列表分区——按状态分区",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "LIST分区",
+      "冷热分离",
+      "分区裁剪"
+    ]
+  },
+  {
+    "id": 198,
+    "category": "partitioning",
+    "title": "HASH 分区——均匀分布数据",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "HASH分区",
+      "均匀分布",
+      "并行查询"
+    ]
+  },
+  {
+    "id": 199,
+    "category": "advanced_patterns",
+    "title": "乐观锁与悲观锁",
+    "difficulty": 5,
+    "type": "design",
+    "tags": [
+      "乐观锁",
+      "悲观锁",
+      "FOR UPDATE",
+      "并发控制",
+      "SKIP LOCKED"
+    ]
+  },
+  {
+    "id": 200,
+    "category": "advanced_patterns",
+    "title": "物化视图与增量刷新",
+    "difficulty": 5,
+    "type": "design",
+    "tags": [
+      "物化视图",
+      "MATERIALIZED VIEW",
+      "CONCURRENTLY",
+      "报表优化",
+      "CTE"
+    ]
+  },
+  {
+    "id": 201,
+    "category": "scenario_design",
+    "title": "在线教育平台数据库设计",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "CREATE TABLE",
+      "外键",
+      "索引",
+      "约束",
+      "场景设计"
+    ]
+  },
+  {
+    "id": 202,
+    "category": "scenario_design",
+    "title": "外卖配送平台数据库设计",
+    "difficulty": 4,
+    "type": "design",
+    "tags": [
+      "场景设计",
+      "SKU",
+      "状态机",
+      "地理位置",
+      "快照"
+    ]
+  },
+  {
+    "id": 203,
+    "category": "scenario_design",
+    "title": "SaaS 多租户项目管理系统",
+    "difficulty": 4,
+    "type": "design",
+    "tags": [
+      "多租户",
+      "SaaS",
+      "看板",
+      "审计日志",
+      "场景设计"
+    ]
+  },
+  {
+    "id": 204,
+    "category": "scenario_design",
+    "title": "社交电商平台（拼团+分销）",
+    "difficulty": 5,
+    "type": "design",
+    "tags": [
+      "SPU/SKU",
+      "拼团",
+      "分销",
+      "并发控制",
+      "场景设计"
+    ]
+  },
+  {
+    "id": 205,
+    "category": "scenario_design",
+    "title": "医院预约挂号系统",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "预约系统",
+      "号源管理",
+      "排班",
+      "并发控制",
+      "场景设计"
+    ]
+  },
+  {
+    "id": 206,
+    "category": "scenario_design",
+    "title": "实时聊天系统数据库设计",
+    "difficulty": 4,
+    "type": "design",
+    "tags": [
+      "即时通讯",
+      "已读水位线",
+      "消息序号",
+      "全文搜索",
+      "场景设计"
+    ]
+  },
+  {
+    "id": 207,
+    "category": "scenario_design",
+    "title": "在线考试系统数据库设计",
+    "difficulty": 3,
+    "type": "design",
+    "tags": [
+      "考试系统",
+      "题库",
+      "自动判分",
+      "JSONB",
+      "场景设计"
+    ]
+  },
+  {
+    "id": 208,
+    "category": "scenario_design",
+    "title": "短视频平台数据库设计",
+    "difficulty": 5,
+    "type": "design",
+    "tags": [
+      "UGC平台",
+      "虚拟货币",
+      "推荐系统",
+      "分区表",
+      "高并发",
+      "场景设计"
+    ]
+  }
+]

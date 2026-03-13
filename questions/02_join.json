@@ -1,0 +1,503 @@
+[
+  {
+    "id": 19,
+    "category": "join",
+    "title": "商品与品牌关联查询",
+    "difficulty": 2,
+    "description": "商品列表页需要同时展示商品名称和品牌名称。请查询所有活跃商品（status='active'）及其品牌名称，按价格降序排列，取前20条。如果商品没有关联品牌，也需要显示。",
+    "knowledge_points": "本题考察 LEFT JOIN。LEFT JOIN 保留左表所有行，右表无匹配时填 NULL。与 INNER JOIN 不同，LEFT JOIN 不会丢失左表中没有匹配的行。",
+    "tech_tips": "LEFT JOIN table ON condition - 保留左表所有行; INNER JOIN - 只保留两边都匹配的行; 表别名简化写法",
+    "steps": [
+      {"step": 1, "hint": "products 通过 brand_id 关联 brands 表"},
+      {"step": 2, "hint": "使用 LEFT JOIN 保留没有品牌的商品"},
+      {"step": 3, "hint": "过滤活跃商品并排序"}
+    ],
+    "tips": ["如果用 INNER JOIN，没有品牌的商品会被过滤掉", "两个表都有 name 列，需要用表别名区分"],
+    "hint": "LEFT JOIN 保留左表所有行",
+    "type": "query",
+    "answer_sql": "SELECT p.name AS product_name, b.name AS brand_name, p.base_price\nFROM products p\nLEFT JOIN brands b ON p.brand_id = b.id\nWHERE p.status = 'active'\nORDER BY p.base_price DESC\nLIMIT 20;",
+    "answer_explanation": "LEFT JOIN 确保所有活跃商品都会出现在结果中，即使其 brand_id 为 NULL。没有关联品牌的商品，brand_name 列会显示 NULL。",
+    "tags": ["LEFT JOIN", "表别名"]
+  },
+  {
+    "id": 20,
+    "category": "join",
+    "title": "订单与用户信息关联",
+    "difficulty": 2,
+    "description": "客服需要查看订单详情和对应客户信息。请查询所有已发货（status='shipped'）的订单，同时显示订单号、金额、客户用户名和邮箱。按下单时间降序排列。",
+    "knowledge_points": "本题考察基础 INNER JOIN。INNER JOIN 只返回两个表中都有匹配记录的行。这是最常用的 JOIN 类型。",
+    "tech_tips": "JOIN = INNER JOIN（默认）; ON 子句指定关联条件; 外键 user_id 关联到 users.id",
+    "steps": [
+      {"step": 1, "hint": "orders 通过 user_id 关联 users 表"},
+      {"step": 2, "hint": "使用 JOIN 关联两表"},
+      {"step": 3, "hint": "WHERE 过滤 shipped 状态"}
+    ],
+    "tips": ["JOIN 和 INNER JOIN 完全等价", "先写 JOIN 再写 WHERE 过滤"],
+    "hint": "orders.user_id = users.id",
+    "type": "query",
+    "answer_sql": "SELECT o.order_number, o.grand_total, u.username, u.email, o.placed_at\nFROM orders o\nJOIN users u ON o.user_id = u.id\nWHERE o.status = 'shipped'\nORDER BY o.placed_at DESC;",
+    "answer_explanation": "INNER JOIN 将 orders 和 users 按 user_id = id 关联。WHERE 过滤已发货订单。由于 orders.user_id 有 NOT NULL 约束和外键引用，INNER JOIN 不会丢失任何订单。",
+    "tags": ["INNER JOIN", "WHERE"]
+  },
+  {
+    "id": 21,
+    "category": "join",
+    "title": "三表关联——订单明细完整信息",
+    "difficulty": 2,
+    "description": "需要生成订单明细报表，包含订单号、商品名称、数量、单价和品牌名称。请查询最近30天的订单明细。",
+    "knowledge_points": "本题考察多表 JOIN。可以连续 JOIN 多个表形成链式关联。理解表之间的关联路径是写多表查询的关键。",
+    "tech_tips": "可以连续写多个 JOIN; 关联路径: orders → order_items → products → brands",
+    "steps": [
+      {"step": 1, "hint": "从 orders 出发 JOIN order_items"},
+      {"step": 2, "hint": "再 JOIN products 获取商品信息"},
+      {"step": 3, "hint": "再 LEFT JOIN brands 获取品牌名"},
+      {"step": 4, "hint": "用 placed_at 过滤最近30天"}
+    ],
+    "tips": ["多表 JOIN 时注意关联路径不要写错", "最近30天可以用 NOW() - INTERVAL '30 days'"],
+    "hint": "连续 JOIN 三个表",
+    "type": "query",
+    "answer_sql": "SELECT o.order_number, oi.product_name, oi.quantity, oi.unit_price, b.name AS brand_name\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p ON p.id = oi.product_id\nLEFT JOIN brands b ON b.id = p.brand_id\nWHERE o.placed_at >= NOW() - INTERVAL '30 days'\nORDER BY o.placed_at DESC\nLIMIT 50;",
+    "answer_explanation": "四表链式关联：orders → order_items → products → brands。order_items 已存储了 product_name，但我们还需要通过 products 关联到 brands 获取品牌名。LEFT JOIN brands 是因为部分商品可能没有品牌。",
+    "tags": ["多表JOIN", "LEFT JOIN", "INTERVAL"]
+  },
+  {
+    "id": 22,
+    "category": "join",
+    "title": "用户与其角色信息",
+    "difficulty": 2,
+    "description": "管理后台需要展示用户及其分配的角色。请查询所有用户的用户名、邮箱以及对应的角色名称。一个用户可能有多个角色，没有角色的用户也要显示。",
+    "knowledge_points": "本题考察多对多关系的 JOIN。users 和 roles 通过中间表 user_roles 关联。需要 JOIN 两次才能从 users 到达 roles。",
+    "tech_tips": "多对多关系需要通过中间表 JOIN 两次; LEFT JOIN 保留没有角色的用户",
+    "steps": [
+      {"step": 1, "hint": "users LEFT JOIN user_roles 关联角色分配"},
+      {"step": 2, "hint": "再 LEFT JOIN roles 获取角色名称"},
+      {"step": 3, "hint": "两个都用 LEFT JOIN 保证没角色的用户也显示"}
+    ],
+    "tips": ["多对多关系的中间表 JOIN 后，一个用户会出现多行（每个角色一行）", "如果只用 INNER JOIN，没有角色的用户会被过滤掉"],
+    "hint": "通过中间表 user_roles 连接 users 和 roles",
+    "type": "query",
+    "answer_sql": "SELECT u.username, u.email, r.name AS role_name\nFROM users u\nLEFT JOIN user_roles ur ON ur.user_id = u.id\nLEFT JOIN roles r ON r.id = ur.role_id\nORDER BY u.username, r.name;",
+    "answer_explanation": "多对多关系需要两次 JOIN：users → user_roles → roles。全部使用 LEFT JOIN 确保没有角色的用户也会出现在结果中（role_name 为 NULL）。一个用户有多个角色时会出现多行。",
+    "tags": ["LEFT JOIN", "多对多", "中间表"]
+  },
+  {
+    "id": 23,
+    "category": "join",
+    "title": "员工与部门信息",
+    "difficulty": 2,
+    "description": "HR 需要查看所有在职员工及其所属部门。请查询在职员工（status='active'）的员工编号、职位、薪资和部门名称，按部门名称和薪资排列。",
+    "knowledge_points": "本题练习基础 JOIN 与 WHERE 过滤的组合。employees 通过 department_id 关联 departments 表。",
+    "tech_tips": "JOIN table ON fk = pk - 通过外键关联; WHERE 在 JOIN 之后过滤",
+    "steps": [
+      {"step": 1, "hint": "employees 通过 department_id 关联 departments"},
+      {"step": 2, "hint": "WHERE 过滤在职员工"},
+      {"step": 3, "hint": "ORDER BY 先按部门名再按薪资"}
+    ],
+    "tips": ["JOIN 的 ON 子句只指定关联条件，WHERE 指定过滤条件"],
+    "hint": "employees.department_id = departments.id",
+    "type": "query",
+    "answer_sql": "SELECT e.employee_number, e.job_title, e.salary, d.name AS department_name\nFROM employees e\nJOIN departments d ON e.department_id = d.id\nWHERE e.status = 'active'\nORDER BY d.name, e.salary DESC;",
+    "answer_explanation": "通过 department_id 将 employees 和 departments 关联。WHERE 过滤在职员工。ORDER BY 先按部门名称排序，相同部门内按薪资降序。",
+    "tags": ["INNER JOIN", "WHERE", "ORDER BY"]
+  },
+  {
+    "id": 24,
+    "category": "join",
+    "title": "商品与分类和品牌的多表关联",
+    "difficulty": 2,
+    "description": "商品管理页面需要展示完整的商品信息，包括所属分类名称和品牌名称。请查询活跃商品，返回商品名、分类名、品牌名和价格。",
+    "knowledge_points": "本题练习同时 JOIN 多个表。一个表可以通过不同的外键分别关联到多个表。products 同时关联 product_categories 和 brands。",
+    "tech_tips": "一个表可以 JOIN 多个表; 每个 JOIN 有独立的 ON 条件",
+    "steps": [
+      {"step": 1, "hint": "products LEFT JOIN product_categories ON category_id"},
+      {"step": 2, "hint": "products LEFT JOIN brands ON brand_id"},
+      {"step": 3, "hint": "过滤活跃商品"}
+    ],
+    "tips": ["两个 LEFT JOIN 是并行的，都从 products 出发，不是链式的"],
+    "hint": "products 同时关联两个表",
+    "type": "query",
+    "answer_sql": "SELECT p.name AS product_name, pc.name AS category_name, b.name AS brand_name, p.base_price\nFROM products p\nLEFT JOIN product_categories pc ON pc.id = p.category_id\nLEFT JOIN brands b ON b.id = p.brand_id\nWHERE p.status = 'active'\nORDER BY p.base_price DESC\nLIMIT 30;",
+    "answer_explanation": "products 同时通过 category_id 和 brand_id 分别关联 product_categories 和 brands。两个 LEFT JOIN 确保即使分类或品牌为 NULL 也能显示商品。",
+    "tags": ["LEFT JOIN", "多表JOIN"]
+  },
+  {
+    "id": 25,
+    "category": "join",
+    "title": "自关联——查找员工的经理",
+    "difficulty": 3,
+    "description": "组织架构展示需要员工和其直属经理的信息。请查询所有在职员工及其经理的姓名。employees 表的 manager_id 指向同表的 id。需要同时显示员工信息和经理信息。",
+    "knowledge_points": "本题考察自关联（Self JOIN）。当表中的一行引用同表另一行时（如上下级关系），需要对同一张表 JOIN 自身，用不同的别名区分。",
+    "tech_tips": "Self JOIN: 同一表 JOIN 自身; 必须使用不同的表别名; LEFT JOIN 保留没有经理的员工（如CEO）",
+    "steps": [
+      {"step": 1, "hint": "employees 表 JOIN 自身：e（员工）和 m（经理）"},
+      {"step": 2, "hint": "e.manager_id = m.id"},
+      {"step": 3, "hint": "用 LEFT JOIN 保留没有经理的顶层员工"}
+    ],
+    "tips": ["自关联必须使用不同的别名区分两个角色", "CEO/顶层员工的 manager_id 为 NULL，使用 LEFT JOIN 保留"],
+    "hint": "employees AS e LEFT JOIN employees AS m ON e.manager_id = m.id",
+    "type": "query",
+    "answer_sql": "SELECT e.employee_number, e.job_title AS employee_title, e.salary,\n       m.employee_number AS manager_number, m.job_title AS manager_title\nFROM employees e\nLEFT JOIN employees m ON e.manager_id = m.id\nWHERE e.status = 'active'\nORDER BY e.salary DESC;",
+    "answer_explanation": "Self JOIN 将 employees 表关联自身：e 代表员工，m 代表经理。LEFT JOIN 确保没有经理的顶层员工（manager_id 为 NULL）也会出现在结果中。注意两个别名的使用是自关联的关键。",
+    "tags": ["Self JOIN", "LEFT JOIN", "自关联"]
+  },
+  {
+    "id": 26,
+    "category": "join",
+    "title": "评论与文章和用户的三表关联",
+    "difficulty": 2,
+    "description": "内容管理后台需要展示评论列表。请查询所有已审核（is_approved=TRUE）的评论，同时显示评论内容、所属文章标题和评论者用户名。",
+    "knowledge_points": "本题练习三表 JOIN 的链式关联。comments 通过 post_id 关联 posts，通过 author_id 关联 users。",
+    "tech_tips": "链式 JOIN: A JOIN B JOIN C; 每个 JOIN 有独立的 ON 条件",
+    "steps": [
+      {"step": 1, "hint": "comments JOIN posts ON post_id"},
+      {"step": 2, "hint": "comments JOIN users ON author_id"},
+      {"step": 3, "hint": "WHERE 过滤已审核评论"}
+    ],
+    "tips": ["同时从 comments 出发关联两个表，不是链式的"],
+    "hint": "comments 同时关联 posts 和 users",
+    "type": "query",
+    "answer_sql": "SELECT c.body AS comment_body, p.title AS post_title, u.username AS commenter\nFROM comments c\nJOIN posts p ON p.id = c.post_id\nJOIN users u ON u.id = c.author_id\nWHERE c.is_approved = TRUE\nORDER BY c.created_at DESC\nLIMIT 30;",
+    "answer_explanation": "comments 表通过两个外键分别关联 posts 和 users。INNER JOIN 确保只返回有效的评论（关联的文章和用户都存在）。WHERE 过滤已审核的评论。",
+    "tags": ["INNER JOIN", "多表JOIN"]
+  },
+  {
+    "id": 27,
+    "category": "join",
+    "title": "LEFT JOIN 查找没有订单的用户",
+    "difficulty": 3,
+    "description": "营销团队需要找出注册后从未下单的用户，以便发送促销邮件。请查询所有没有订单记录的用户的用户名和邮箱。",
+    "knowledge_points": "本题考察 LEFT JOIN + IS NULL 模式。这是查找\"没有关联数据的记录\"的经典方法。LEFT JOIN 后对右表主键判断 IS NULL，可以找出左表中没有匹配的行。",
+    "tech_tips": "LEFT JOIN + WHERE right.id IS NULL - 查找无匹配的记录; 等价于 NOT EXISTS 子查询",
+    "steps": [
+      {"step": 1, "hint": "users LEFT JOIN orders ON user_id"},
+      {"step": 2, "hint": "WHERE orders.id IS NULL 筛选没有订单的用户"},
+      {"step": 3, "hint": "LEFT JOIN 后右表无匹配的行，所有列都是 NULL"}
+    ],
+    "tips": ["这是 anti-join 反连接模式", "也可以用 NOT EXISTS 实现，通常性能相近"],
+    "hint": "LEFT JOIN ... WHERE right_table.id IS NULL",
+    "type": "query",
+    "answer_sql": "SELECT u.username, u.email\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nWHERE o.id IS NULL\nORDER BY u.created_at;",
+    "answer_explanation": "LEFT JOIN 保留所有用户，即使没有订单。WHERE o.id IS NULL 筛选右表无匹配的行——即没有任何订单的用户。这种 LEFT JOIN + IS NULL 模式是 SQL 中查找\"不存在关联数据\"的经典写法。",
+    "tags": ["LEFT JOIN", "IS NULL", "anti-join"]
+  },
+  {
+    "id": 28,
+    "category": "join",
+    "title": "订单与支付信息关联",
+    "difficulty": 2,
+    "description": "财务需要核对订单的支付情况。请查询所有已完成支付（payments.status='completed'）的订单信息，包括订单号、订单金额、支付金额和支付时间。",
+    "knowledge_points": "本题练习 JOIN 与多条件 WHERE 的组合。orders 通过 id 关联 payments 的 order_id。",
+    "tech_tips": "可以在 ON 子句中添加额外条件，也可以放在 WHERE 中; INNER JOIN 的 ON 和 WHERE 效果相同",
+    "steps": [
+      {"step": 1, "hint": "orders JOIN payments ON payments.order_id = orders.id"},
+      {"step": 2, "hint": "WHERE 过滤支付状态为 completed"}
+    ],
+    "tips": ["一个订单可能有多条支付记录", "INNER JOIN 中 ON 和 WHERE 的条件效果相同，但 LEFT JOIN 时不同"],
+    "hint": "payments.order_id = orders.id",
+    "type": "query",
+    "answer_sql": "SELECT o.order_number, o.grand_total, pay.amount AS paid_amount, pay.paid_at\nFROM orders o\nJOIN payments pay ON pay.order_id = o.id\nWHERE pay.status = 'completed'\nORDER BY pay.paid_at DESC\nLIMIT 30;",
+    "answer_explanation": "JOIN 将 orders 和 payments 关联，WHERE 筛选已完成的支付。注意一个订单可能对应多条支付记录（分次支付），所以结果中同一订单号可能出现多次。",
+    "tags": ["INNER JOIN", "WHERE"]
+  },
+  {
+    "id": 29,
+    "category": "join",
+    "title": "库存与仓库关联查询",
+    "difficulty": 2,
+    "description": "仓库管理员需要查看各仓库的商品库存情况。请查询每个仓库中库存量低于补货点（quantity <= reorder_point）的商品，显示仓库名称、商品名称、当前库存和补货点。",
+    "knowledge_points": "本题练习三表 JOIN 与条件过滤。inventory 同时关联 warehouses 和 products。",
+    "tech_tips": "多表 JOIN 时确保关联条件正确; WHERE 过滤业务条件",
+    "steps": [
+      {"step": 1, "hint": "inventory JOIN warehouses ON warehouse_id"},
+      {"step": 2, "hint": "inventory JOIN products ON product_id"},
+      {"step": 3, "hint": "WHERE quantity <= reorder_point"}
+    ],
+    "tips": ["确保列名不混淆，使用表别名前缀"],
+    "hint": "inventory 关联 warehouses 和 products",
+    "type": "query",
+    "answer_sql": "SELECT w.name AS warehouse_name, p.name AS product_name, i.quantity, i.reorder_point\nFROM inventory i\nJOIN warehouses w ON w.id = i.warehouse_id\nJOIN products p ON p.id = i.product_id\nWHERE i.quantity <= i.reorder_point\nORDER BY i.quantity ASC;",
+    "answer_explanation": "三表关联：inventory → warehouses 获取仓库名，inventory → products 获取商品名。WHERE 过滤库存低于补货点的记录。ORDER BY quantity ASC 让库存最紧张的排在前面。",
+    "tags": ["INNER JOIN", "多表JOIN", "WHERE"]
+  },
+  {
+    "id": 30,
+    "category": "join",
+    "title": "CROSS JOIN 生成报表骨架",
+    "difficulty": 3,
+    "description": "分析团队需要一个包含所有仓库与所有活跃商品组合的完整库存矩阵。请使用 CROSS JOIN 生成所有仓库-商品的组合，只取前 50 条。",
+    "knowledge_points": "本题考察 CROSS JOIN（笛卡尔积）。CROSS JOIN 将两个表的每一行互相组合，结果行数 = 表A行数 × 表B行数。常用于生成完整的维度组合。",
+    "tech_tips": "CROSS JOIN - 笛卡尔积，每行与每行组合; 结果行数 = A.rows × B.rows; 也可以写成 FROM a, b（隐式写法）",
+    "steps": [
+      {"step": 1, "hint": "使用 CROSS JOIN 连接 warehouses 和 products"},
+      {"step": 2, "hint": "WHERE 过滤活跃商品"},
+      {"step": 3, "hint": "用 LIMIT 限制结果数量"}
+    ],
+    "tips": ["CROSS JOIN 没有 ON 子句", "小心结果集爆炸：8 个仓库 × 5000 个商品 = 40000 行"],
+    "hint": "CROSS JOIN 不需要 ON 条件",
+    "type": "query",
+    "answer_sql": "SELECT w.name AS warehouse_name, p.name AS product_name, p.sku\nFROM warehouses w\nCROSS JOIN products p\nWHERE p.status = 'active' AND w.is_active = TRUE\nORDER BY w.name, p.name\nLIMIT 50;",
+    "answer_explanation": "CROSS JOIN 生成仓库和商品的所有可能组合（笛卡尔积）。这在生成报表骨架（确保所有维度组合都出现）时非常有用。注意结果集可能很大，务必加 LIMIT 或 WHERE 限制。",
+    "tags": ["CROSS JOIN", "笛卡尔积"]
+  },
+  {
+    "id": 31,
+    "category": "join",
+    "title": "JOIN 与聚合——每个品牌的商品数量",
+    "difficulty": 3,
+    "description": "品牌管理页面需要展示每个品牌旗下的商品数量和平均价格。请查询每个品牌的名称、活跃商品数量和平均基础价格，按商品数量降序排列。",
+    "knowledge_points": "本题考察 JOIN 与 GROUP BY 聚合的结合。先 JOIN 关联表，再 GROUP BY 分组统计。这是生成汇总报表的核心模式。",
+    "tech_tips": "JOIN + GROUP BY: 先关联再聚合; COUNT(*) 统计行数; AVG(col) 计算平均值; ROUND(num, 2) 四舍五入",
+    "steps": [
+      {"step": 1, "hint": "brands JOIN products ON brand_id"},
+      {"step": 2, "hint": "WHERE 过滤活跃商品"},
+      {"step": 3, "hint": "GROUP BY brands.name 分组"},
+      {"step": 4, "hint": "SELECT 中用 COUNT 和 AVG 聚合"}
+    ],
+    "tips": ["GROUP BY 列要和 SELECT 中非聚合列一致", "ROUND 控制小数位数"],
+    "hint": "JOIN 之后 GROUP BY 品牌名",
+    "type": "query",
+    "answer_sql": "SELECT b.name AS brand_name, COUNT(p.id) AS product_count, ROUND(AVG(p.base_price), 2) AS avg_price\nFROM brands b\nJOIN products p ON p.brand_id = b.id\nWHERE p.status = 'active'\nGROUP BY b.name\nORDER BY product_count DESC;",
+    "answer_explanation": "先 JOIN 关联 brands 和 products，再按品牌名分组统计。COUNT(p.id) 计算每个品牌的商品数量，AVG(p.base_price) 计算平均价格。ROUND 保留两位小数。",
+    "tags": ["JOIN", "GROUP BY", "COUNT", "AVG"]
+  },
+  {
+    "id": 32,
+    "category": "join",
+    "title": "每个用户的订单总额",
+    "difficulty": 3,
+    "description": "VIP 客户管理需要查看每个用户的累计消费总额。请查询每个用户的用户名和总消费金额（grand_total 之和），只统计已完成的订单（status='delivered'），按总消费降序取前20名。",
+    "knowledge_points": "本题考察 JOIN + GROUP BY + HAVING 的组合。SUM 聚合计算总额，GROUP BY 按用户分组。",
+    "tech_tips": "SUM(col) - 求和; GROUP BY - 按列分组; ORDER BY 聚合列 DESC - 按汇总值排序",
+    "steps": [
+      {"step": 1, "hint": "users JOIN orders ON user_id"},
+      {"step": 2, "hint": "WHERE 过滤 delivered 状态"},
+      {"step": 3, "hint": "GROUP BY users.username 后 SUM(grand_total)"},
+      {"step": 4, "hint": "ORDER BY 总额降序取前20"}
+    ],
+    "tips": ["如果用户没有 delivered 订单，INNER JOIN 会自动排除"],
+    "hint": "JOIN + GROUP BY + SUM",
+    "type": "query",
+    "answer_sql": "SELECT u.username, SUM(o.grand_total) AS total_spent\nFROM users u\nJOIN orders o ON o.user_id = u.id\nWHERE o.status = 'delivered'\nGROUP BY u.username\nORDER BY total_spent DESC\nLIMIT 20;",
+    "answer_explanation": "JOIN 关联用户和订单，WHERE 只统计已交付订单。GROUP BY 按用户分组，SUM 汇总每个用户的消费总额。这种\"客户消费排名\"查询在电商分析中极其常见。",
+    "tags": ["JOIN", "GROUP BY", "SUM", "ORDER BY"]
+  },
+  {
+    "id": 33,
+    "category": "join",
+    "title": "RIGHT JOIN 查找没有商品的品牌",
+    "difficulty": 3,
+    "description": "品牌管理团队想找出旗下没有任何商品的品牌。请使用 RIGHT JOIN 实现，返回品牌名称和 slug。",
+    "knowledge_points": "本题考察 RIGHT JOIN。RIGHT JOIN 保留右表所有行，左表无匹配时填 NULL。虽然不如 LEFT JOIN 常用，但理解 RIGHT JOIN 有助于完整理解 JOIN 家族。",
+    "tech_tips": "RIGHT JOIN - 保留右表所有行; 等价于将两表位置互换后用 LEFT JOIN; 实际中 LEFT JOIN 更常用",
+    "steps": [
+      {"step": 1, "hint": "products RIGHT JOIN brands ON brand_id"},
+      {"step": 2, "hint": "WHERE products.id IS NULL 找出没有商品的品牌"}
+    ],
+    "tips": ["RIGHT JOIN 等价于将表的位置反过来用 LEFT JOIN", "实际开发中建议统一使用 LEFT JOIN，可读性更好"],
+    "hint": "RIGHT JOIN 保留右表，WHERE 左表 IS NULL",
+    "type": "query",
+    "answer_sql": "SELECT b.name, b.slug\nFROM products p\nRIGHT JOIN brands b ON p.brand_id = b.id\nWHERE p.id IS NULL\nORDER BY b.name;",
+    "answer_explanation": "RIGHT JOIN 保留 brands 表所有行。WHERE p.id IS NULL 筛选出在 products 中没有匹配的品牌——即没有任何商品的品牌。等价于 FROM brands b LEFT JOIN products p ON ... WHERE p.id IS NULL。",
+    "tags": ["RIGHT JOIN", "anti-join", "IS NULL"]
+  },
+  {
+    "id": 34,
+    "category": "join",
+    "title": "FULL OUTER JOIN 对比数据",
+    "difficulty": 3,
+    "description": "数据团队需要对比用户积分表和会员表的数据完整性。请使用 FULL OUTER JOIN 找出只在一个表中存在的用户（即 user_points 中有但 user_memberships 中没有，或反过来）。",
+    "knowledge_points": "本题考察 FULL OUTER JOIN。FULL JOIN 保留两个表的所有行，无匹配的一侧填 NULL。常用于数据对比和完整性检查。",
+    "tech_tips": "FULL OUTER JOIN - 保留两表所有行; WHERE a.id IS NULL OR b.id IS NULL - 找出不匹配的行",
+    "steps": [
+      {"step": 1, "hint": "user_points FULL OUTER JOIN user_memberships ON user_id"},
+      {"step": 2, "hint": "WHERE 一侧为 NULL 找出不匹配的记录"}
+    ],
+    "tips": ["FULL OUTER JOIN = LEFT JOIN ∪ RIGHT JOIN", "在数据完整性检查中非常有用"],
+    "hint": "FULL OUTER JOIN 保留两边所有行",
+    "type": "query",
+    "answer_sql": "SELECT\n    COALESCE(up.user_id, um.user_id) AS user_id,\n    CASE\n        WHEN up.user_id IS NULL THEN '仅有会员记录'\n        WHEN um.user_id IS NULL THEN '仅有积分记录'\n    END AS mismatch_type\nFROM user_points up\nFULL OUTER JOIN user_memberships um ON up.user_id = um.user_id\nWHERE up.user_id IS NULL OR um.user_id IS NULL;",
+    "answer_explanation": "FULL OUTER JOIN 保留两个表所有行。WHERE 过滤出只在一侧存在的记录：up.user_id IS NULL 表示只在 user_memberships 中存在，um.user_id IS NULL 表示只在 user_points 中存在。COALESCE 确保 user_id 总有值。",
+    "tags": ["FULL OUTER JOIN", "COALESCE", "数据完整性"]
+  },
+  {
+    "id": 35,
+    "category": "join",
+    "title": "供应商与商品的多条件关联",
+    "difficulty": 3,
+    "description": "采购团队需要查看每个首选供应商（is_preferred=TRUE）提供的商品信息。请显示供应商名称、商品名称、供应商报价（unit_cost）和商品零售价（base_price），计算利润率（(base_price - unit_cost) / base_price * 100）。",
+    "knowledge_points": "本题考察带计算列的多表 JOIN。在 SELECT 中可以对 JOIN 后的列进行数学运算，生成派生列。",
+    "tech_tips": "算术运算可以跨表的列; ROUND(expression, 2) 控制精度; 注意分母为零的情况",
+    "steps": [
+      {"step": 1, "hint": "supplier_products JOIN suppliers 和 products"},
+      {"step": 2, "hint": "WHERE is_preferred = TRUE"},
+      {"step": 3, "hint": "SELECT 中计算利润率"}
+    ],
+    "tips": ["利润率计算要确保分母不为零", "ROUND 控制小数精度"],
+    "hint": "通过 supplier_products 中间表关联",
+    "type": "query",
+    "answer_sql": "SELECT s.name AS supplier_name, p.name AS product_name, sp.unit_cost, p.base_price,\n       ROUND((p.base_price - sp.unit_cost) / NULLIF(p.base_price, 0) * 100, 2) AS margin_pct\nFROM supplier_products sp\nJOIN suppliers s ON s.id = sp.supplier_id\nJOIN products p ON p.id = sp.product_id\nWHERE sp.is_preferred = TRUE\nORDER BY margin_pct DESC\nLIMIT 30;",
+    "answer_explanation": "通过 supplier_products 中间表关联供应商和商品。利润率 = (零售价 - 成本) / 零售价 × 100。NULLIF(base_price, 0) 防止除以零错误（base_price 为 0 时返回 NULL）。",
+    "tags": ["INNER JOIN", "计算列", "NULLIF", "ROUND"]
+  },
+  {
+    "id": 36,
+    "category": "join",
+    "title": "用户、订单、评价的完整关联",
+    "difficulty": 3,
+    "description": "客户服务团队需要查看购买了商品并留下评价的客户信息。请查询用户名、商品名、评价星级和评论内容。只显示已验证购买（is_verified_purchase=TRUE）的评价。",
+    "knowledge_points": "本题练习四表 JOIN。reviews 关联 users、products，并可进一步关联到 order_items 验证购买。",
+    "tech_tips": "多表 JOIN 按业务逻辑确定关联路径; 每个 JOIN 的 ON 条件要准确",
+    "steps": [
+      {"step": 1, "hint": "reviews JOIN users 获取用户名"},
+      {"step": 2, "hint": "reviews JOIN products 获取商品名"},
+      {"step": 3, "hint": "WHERE is_verified_purchase = TRUE"}
+    ],
+    "tips": ["多表 JOIN 时注意性能，适当添加 LIMIT"],
+    "hint": "reviews 同时关联 users 和 products",
+    "type": "query",
+    "answer_sql": "SELECT u.username, p.name AS product_name, r.rating, r.title AS review_title, r.body AS review_body\nFROM reviews r\nJOIN users u ON u.id = r.user_id\nJOIN products p ON p.id = r.product_id\nWHERE r.is_verified_purchase = TRUE\nORDER BY r.created_at DESC\nLIMIT 30;",
+    "answer_explanation": "reviews 通过 user_id 关联 users，通过 product_id 关联 products。WHERE 过滤已验证购买的评价。三个 INNER JOIN 确保所有关联数据都存在。",
+    "tags": ["INNER JOIN", "多表JOIN", "WHERE"]
+  },
+  {
+    "id": 37,
+    "category": "join",
+    "title": "自关联——评论回复树",
+    "difficulty": 3,
+    "description": "评论系统需要展示评论及其回复。comments 表的 parent_id 指向同表的 id。请查询所有顶级评论（parent_id IS NULL）及其直接回复数量。",
+    "knowledge_points": "本题考察自关联与聚合。先通过 Self LEFT JOIN 关联父子评论，再 GROUP BY 父评论进行统计。",
+    "tech_tips": "Self LEFT JOIN 统计子记录数; parent_id IS NULL 表示顶级记录",
+    "steps": [
+      {"step": 1, "hint": "筛选 parent_id IS NULL 的顶级评论"},
+      {"step": 2, "hint": "LEFT JOIN comments 自身关联回复"},
+      {"step": 3, "hint": "GROUP BY 顶级评论并 COUNT 回复"}
+    ],
+    "tips": ["LEFT JOIN 保留没有回复的评论", "COUNT(right.id) 只统计非 NULL（有回复的行）"],
+    "hint": "Self LEFT JOIN 统计回复数",
+    "type": "query",
+    "answer_sql": "SELECT c.id, c.body AS comment_body, COUNT(r.id) AS reply_count\nFROM comments c\nLEFT JOIN comments r ON r.parent_id = c.id\nWHERE c.parent_id IS NULL\nGROUP BY c.id, c.body\nORDER BY reply_count DESC\nLIMIT 20;",
+    "answer_explanation": "Self LEFT JOIN：c 是顶级评论（parent_id IS NULL），r 是回复（parent_id = c.id）。LEFT JOIN 保留没有回复的评论（reply_count = 0）。COUNT(r.id) 只统计有匹配的回复行。",
+    "tags": ["Self JOIN", "LEFT JOIN", "GROUP BY", "COUNT"]
+  },
+  {
+    "id": 38,
+    "category": "join",
+    "title": "用户关注关系查询",
+    "difficulty": 3,
+    "description": "社交功能需要展示互相关注的用户对。user_followers 表记录关注关系。请找出所有互相关注的用户对（A 关注 B 且 B 关注 A），返回双方的用户名。",
+    "knowledge_points": "本题考察自关联的高级用法。user_followers 存储关注关系，需要将表 JOIN 自身来查找双向关注。",
+    "tech_tips": "Self JOIN 查找双向关系; 用 follower_id < followed_id 避免重复对",
+    "steps": [
+      {"step": 1, "hint": "user_followers 表 JOIN 自身，条件是反向匹配"},
+      {"step": 2, "hint": "f1.follower_id = f2.followed_id AND f1.followed_id = f2.follower_id"},
+      {"step": 3, "hint": "用 f1.follower_id < f1.followed_id 去重"}
+    ],
+    "tips": ["不去重的话每对互关会出现两次", "JOIN users 获取用户名"],
+    "hint": "Self JOIN 查找反向关注",
+    "type": "query",
+    "answer_sql": "SELECT u1.username AS user_a, u2.username AS user_b\nFROM user_followers f1\nJOIN user_followers f2\n    ON f1.follower_id = f2.followed_id\n    AND f1.followed_id = f2.follower_id\nJOIN users u1 ON u1.id = f1.follower_id\nJOIN users u2 ON u2.id = f1.followed_id\nWHERE f1.follower_id < f1.followed_id\nORDER BY u1.username\nLIMIT 30;",
+    "answer_explanation": "Self JOIN 两条关注记录：f1 表示 A→B 的关注，f2 表示 B→A 的关注。ON 条件确保方向互反。WHERE follower_id < followed_id 防止同一对出现两次（A-B 和 B-A）。",
+    "tags": ["Self JOIN", "去重", "社交关系"]
+  },
+  {
+    "id": 39,
+    "category": "join",
+    "title": "商品标签关联查询",
+    "difficulty": 2,
+    "description": "运营需要查看每个商品关联了哪些标签。请查询活跃商品的名称及其关联的所有标签名称。使用 STRING_AGG 将标签合并到一行。",
+    "knowledge_points": "本题考察 JOIN + STRING_AGG 聚合。多对多关系查询后，用 STRING_AGG 将多行值合并为一个逗号分隔的字符串。",
+    "tech_tips": "STRING_AGG(col, delimiter) - 将多行值合并为字符串; 常配合 ORDER BY 使用",
+    "steps": [
+      {"step": 1, "hint": "products JOIN product_tag_map JOIN product_tags"},
+      {"step": 2, "hint": "GROUP BY 商品，用 STRING_AGG 合并标签"}
+    ],
+    "tips": ["STRING_AGG 内可以加 ORDER BY 控制合并顺序"],
+    "hint": "STRING_AGG 将多个标签合并为一个字符串",
+    "type": "query",
+    "answer_sql": "SELECT p.name AS product_name, STRING_AGG(pt.name, ', ' ORDER BY pt.name) AS tags\nFROM products p\nJOIN product_tag_map ptm ON ptm.product_id = p.id\nJOIN product_tags pt ON pt.id = ptm.tag_id\nWHERE p.status = 'active'\nGROUP BY p.id, p.name\nORDER BY p.name\nLIMIT 20;",
+    "answer_explanation": "通过中间表 product_tag_map 关联 products 和 product_tags。GROUP BY 商品后，STRING_AGG 将该商品的所有标签名用逗号分隔合并为一个字符串。ORDER BY pt.name 控制标签的排列顺序。",
+    "tags": ["JOIN", "STRING_AGG", "多对多", "GROUP BY"]
+  },
+  {
+    "id": 40,
+    "category": "join",
+    "title": "JOIN 条件放 ON 还是 WHERE 的区别",
+    "difficulty": 4,
+    "description": "数据分析师需要查看所有用户及其在2025年的订单数。没有2025年订单的用户也要显示（订单数为0）。请分别用 LEFT JOIN + ON 条件 和 LEFT JOIN + WHERE 条件两种写法，理解差异。",
+    "knowledge_points": "本题考察 LEFT JOIN 中 ON 和 WHERE 条件的关键区别。在 LEFT JOIN 中，条件放在 ON 子句中不会过滤左表的行，条件放在 WHERE 中会过滤掉不满足条件的行（包括 NULL）。",
+    "tech_tips": "LEFT JOIN + ON 额外条件: 不影响左表行数; LEFT JOIN + WHERE 条件: 会过滤左表行; INNER JOIN 中两者等价",
+    "steps": [
+      {"step": 1, "hint": "先写 LEFT JOIN + ON 中包含日期条件的版本"},
+      {"step": 2, "hint": "再写 LEFT JOIN + WHERE 中包含日期条件的版本"},
+      {"step": 3, "hint": "对比两种写法的结果差异"}
+    ],
+    "tips": ["这是 SQL 面试高频考点", "正确做法是将额外过滤条件放在 ON 中，保持 LEFT JOIN 的语义"],
+    "hint": "LEFT JOIN 中 ON 和 WHERE 的条件位置影响结果",
+    "type": "query",
+    "answer_sql": "SELECT u.username, COUNT(o.id) AS order_count_2025\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\n    AND o.placed_at >= '2025-01-01'\n    AND o.placed_at < '2026-01-01'\nGROUP BY u.username\nORDER BY order_count_2025 DESC\nLIMIT 30;",
+    "answer_explanation": "正确写法：将日期条件放在 ON 子句中。这样没有2025年订单的用户仍然出现（order_count_2025=0）。如果写成 WHERE o.placed_at >= '2025-01-01'，则会过滤掉没有订单的用户（因为 NULL >= '2025-01-01' 结果是 NULL，被 WHERE 过滤）。",
+    "tags": ["LEFT JOIN", "ON vs WHERE", "GROUP BY"]
+  },
+  {
+    "id": 41,
+    "category": "join",
+    "title": "多条件 JOIN——匹配最佳供应商",
+    "difficulty": 4,
+    "description": "采购系统需要为每个商品找到报价最低的供应商。请查询每个活跃商品及其成本最低的供应商名称和报价。",
+    "knowledge_points": "本题考察带子查询的 JOIN。需要先找出每个商品的最低报价，再 JOIN 回原表获取供应商信息。这是\"每组取最值对应行\"问题的经典解法。",
+    "tech_tips": "先用子查询找最小值，再 JOIN 回原表; 或用窗口函数 ROW_NUMBER",
+    "steps": [
+      {"step": 1, "hint": "子查询：GROUP BY product_id 找出每个商品的 MIN(unit_cost)"},
+      {"step": 2, "hint": "JOIN 回 supplier_products 匹配最低价对应的供应商"},
+      {"step": 3, "hint": "JOIN suppliers 获取供应商名称"}
+    ],
+    "tips": ["如果多个供应商报价相同（都是最低），会返回多行", "窗口函数 ROW_NUMBER 是更优雅的解法"],
+    "hint": "子查询找最小值，再 JOIN 回原表",
+    "type": "query",
+    "answer_sql": "SELECT p.name AS product_name, s.name AS supplier_name, sp.unit_cost\nFROM products p\nJOIN supplier_products sp ON sp.product_id = p.id\nJOIN suppliers s ON s.id = sp.supplier_id\nWHERE p.status = 'active'\n  AND sp.unit_cost = (\n      SELECT MIN(sp2.unit_cost)\n      FROM supplier_products sp2\n      WHERE sp2.product_id = p.id\n  )\nORDER BY p.name\nLIMIT 30;",
+    "answer_explanation": "相关子查询在 WHERE 中找出每个商品的最低供应商报价，外层查询匹配该报价对应的供应商。注意：如果多个供应商报价相同（并列最低），该商品会出现多行。",
+    "tags": ["JOIN", "子查询", "MIN", "相关子查询"]
+  },
+  {
+    "id": 42,
+    "category": "join",
+    "title": "USING 简写 JOIN 条件",
+    "difficulty": 2,
+    "description": "当两个表的关联列名称完全相同时，可以用 USING 简化 ON 条件。请用 USING 语法查询文章和其标签，通过 post_tags 中间表关联。",
+    "knowledge_points": "本题介绍 USING 语法。当 JOIN 的两个表有同名列时，USING(col) 等价于 ON a.col = b.col。USING 后该列在结果中只出现一次。",
+    "tech_tips": "JOIN table USING(col) - 当关联列同名时的简写; USING 后的列在结果集中不需要表前缀",
+    "steps": [
+      {"step": 1, "hint": "posts JOIN post_tags USING(post_id 不同名，不适用 USING)"},
+      {"step": 2, "hint": "实际上 post_tags 有 post_id 和 tag_id，和 posts.id、tags.id 不同名"},
+      {"step": 3, "hint": "这里用 ON 更合适，USING 适用于列名相同的情况"}
+    ],
+    "tips": ["USING 只能用于关联列名完全相同的情况", "USING 的列在 SELECT * 中只出现一次"],
+    "hint": "USING 简化 ON 条件",
+    "type": "query",
+    "answer_sql": "SELECT p.title, t.name AS tag_name\nFROM posts p\nJOIN post_tags pt ON pt.post_id = p.id\nJOIN tags t ON t.id = pt.tag_id\nWHERE p.status = 'published'\nORDER BY p.published_at DESC\nLIMIT 30;",
+    "answer_explanation": "由于 post_tags 的列名（post_id, tag_id）与 posts.id、tags.id 名称不同，无法直接用 USING。USING 适用于如 user_id = user_id 这种同名列的场景。本题展示了多对多关联的标准写法。",
+    "tags": ["JOIN", "USING", "多对多"]
+  },
+  {
+    "id": 43,
+    "category": "join",
+    "title": "复杂五表关联——完整订单报表",
+    "difficulty": 4,
+    "description": "生成完整的订单报表，需要包含：订单号、客户用户名、商品名、品牌名、数量、单价、物流状态。请查询最近7天的已确认订单（status IN ('confirmed','processing','shipped')）。",
+    "knowledge_points": "本题考察复杂多表 JOIN。实际业务报表经常需要关联5个以上的表。关键是理清表之间的关联路径，并选择正确的 JOIN 类型。",
+    "tech_tips": "多表 JOIN 时画出 ER 图理清关联路径; LEFT JOIN 处理可选关联; 适当使用 LIMIT 控制结果集",
+    "steps": [
+      {"step": 1, "hint": "orders → users (user_id)"},
+      {"step": 2, "hint": "orders → order_items (order_id)"},
+      {"step": 3, "hint": "order_items → products (product_id)"},
+      {"step": 4, "hint": "products → brands (brand_id)"},
+      {"step": 5, "hint": "orders → shipping_orders (order_id)"}
+    ],
+    "tips": ["复杂 JOIN 时给每个表取简短别名", "过滤条件尽早应用可以提升性能"],
+    "hint": "按关联路径逐步 JOIN",
+    "type": "query",
+    "answer_sql": "SELECT o.order_number, u.username, oi.product_name, b.name AS brand_name,\n       oi.quantity, oi.unit_price, so.status AS shipping_status\nFROM orders o\nJOIN users u ON u.id = o.user_id\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p ON p.id = oi.product_id\nLEFT JOIN brands b ON b.id = p.brand_id\nLEFT JOIN shipping_orders so ON so.order_id = o.id\nWHERE o.status IN ('confirmed', 'processing', 'shipped')\n  AND o.placed_at >= NOW() - INTERVAL '7 days'\nORDER BY o.placed_at DESC\nLIMIT 50;",
+    "answer_explanation": "五表关联：orders → users (客户)、orders → order_items → products → brands (商品)、orders → shipping_orders (物流)。LEFT JOIN 用于可选关联（品牌可能为空、物流单可能未创建）。这种复杂报表查询是实际业务中的常见需求。",
+    "tags": ["多表JOIN", "LEFT JOIN", "INNER JOIN", "复杂查询"]
+  }
+]

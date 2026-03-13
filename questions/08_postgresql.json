@@ -1,0 +1,417 @@
+[
+  {
+    "id": 150,
+    "category": "postgresql",
+    "title": "JSONB 查询——提取 JSON 字段",
+    "difficulty": 3,
+    "description": "商品表的 metadata 字段存储了 JSONB 数据。请查询 metadata 中包含 'color' 键的商品，并提取 color 值。",
+    "knowledge_points": "本题考察 PostgreSQL JSONB 操作符。-> 取 JSON 对象（返回 JSON），->> 取文本值，? 判断键是否存在，@> 包含判断。",
+    "tech_tips": "col -> 'key' - 取JSON值; col ->> 'key' - 取文本值; col ? 'key' - 键存在; col @> '{\"k\":\"v\"}' - 包含",
+    "steps": [
+      {"step": 1, "hint": "用 ? 操作符判断 metadata 中是否存在 color 键"},
+      {"step": 2, "hint": "用 ->> 操作符提取 color 的文本值"}
+    ],
+    "tips": ["-> 返回 JSON 类型，->> 返回 TEXT 类型", "? 只检查顶层键"],
+    "hint": "JSONB 操作符: ->, ->>, ?",
+    "type": "query",
+    "answer_sql": "SELECT name, sku,\n       metadata ->> 'color' AS color,\n       metadata ->> 'material' AS material\nFROM products\nWHERE metadata ? 'color'\nORDER BY name\nLIMIT 20;",
+    "answer_explanation": "metadata ? 'color' 检查 JSONB 中是否存在 color 键。->> 提取键对应的文本值。-> 和 ->> 的区别：-> 返回 JSON，->> 返回 TEXT。",
+    "tags": ["JSONB", "->", "->>", "?", "PostgreSQL特性"]
+  },
+  {
+    "id": 151,
+    "category": "postgresql",
+    "title": "JSONB 嵌套查询与索引",
+    "difficulty": 4,
+    "description": "查询 coupon_rules 表中 rule_value 字段（JSONB）包含特定条件的规则。找出最低消费要求大于 100 的优惠券规则。",
+    "knowledge_points": "本题考察 JSONB 嵌套查询和类型转换。JSONB 中的数值是文本，需要 ::NUMERIC 转换后才能比较大小。",
+    "tech_tips": "(col ->> 'key')::NUMERIC - 提取并转为数字; #>> '{path,to,key}' - 提取嵌套路径; jsonb_each - 遍历",
+    "steps": [
+      {"step": 1, "hint": "用 ->> 提取 rule_value 中的数值"},
+      {"step": 2, "hint": "::NUMERIC 转换类型进行比较"}
+    ],
+    "tips": ["JSONB ->> 总是返回 TEXT，数值比较需要类型转换", "可以在 JSONB 列上创建 GIN 索引加速查询"],
+    "hint": "JSONB ->> + 类型转换",
+    "type": "query",
+    "answer_sql": "SELECT c.code, c.name, cr.rule_type, cr.rule_value\nFROM coupon_rules cr\nJOIN coupons c ON c.id = cr.coupon_id\nWHERE cr.rule_type = 'min_amount'\n  AND (cr.rule_value ->> 'amount')::NUMERIC > 100\nORDER BY (cr.rule_value ->> 'amount')::NUMERIC DESC;",
+    "answer_explanation": "rule_value ->> 'amount' 提取文本值，::NUMERIC 转为数字进行大小比较。JSONB 查询可以利用 GIN 索引（CREATE INDEX ON table USING GIN (column)）加速。",
+    "tags": ["JSONB", "类型转换", "嵌套查询"]
+  },
+  {
+    "id": 152,
+    "category": "postgresql",
+    "title": "数组操作——ANY 和 ARRAY",
+    "difficulty": 3,
+    "description": "查询角色名称中包含 'admin' 或 'manager' 的角色信息。使用 ANY 和数组语法。",
+    "knowledge_points": "本题考察 PostgreSQL 数组操作。ANY(ARRAY[...]) 判断值是否匹配数组中任意元素。PostgreSQL 原生支持数组类型。",
+    "tech_tips": "column = ANY(ARRAY['a','b']) - 等价于 IN; @> ARRAY['x'] - 数组包含; unnest(array) - 展开数组",
+    "steps": [
+      {"step": 1, "hint": "WHERE name = ANY(ARRAY['admin', 'manager'])"},
+      {"step": 2, "hint": "或 WHERE name IN ('admin', 'manager')"}
+    ],
+    "tips": ["= ANY(ARRAY[...]) 和 IN (...) 功能相同", "ANY 还支持子查询：= ANY(SELECT ...)"],
+    "hint": "ANY(ARRAY[...]) 等价于 IN",
+    "type": "query",
+    "answer_sql": "SELECT id, name, description\nFROM roles\nWHERE name = ANY(ARRAY['admin', 'manager', 'editor'])\nORDER BY name;",
+    "answer_explanation": "= ANY(ARRAY[...]) 检查值是否匹配数组中的任意元素，功能等价于 IN (...)。PostgreSQL 数组是原生类型，支持 @>（包含）、&&（重叠）等操作符。",
+    "tags": ["ANY", "ARRAY", "PostgreSQL特性"]
+  },
+  {
+    "id": 153,
+    "category": "postgresql",
+    "title": "DISTINCT ON——每组取一条",
+    "difficulty": 3,
+    "description": "查询每个用户最近一条登录记录。使用 PostgreSQL 独有的 DISTINCT ON 语法。",
+    "knowledge_points": "本题考察 DISTINCT ON。DISTINCT ON (col) 为每个 col 的唯一值只保留一行，配合 ORDER BY 决定保留哪一行。这是 PostgreSQL 独有语法。",
+    "tech_tips": "DISTINCT ON (col) - 每个值只保留一行; ORDER BY 必须以 DISTINCT ON 的列开头; 比 ROW_NUMBER + WHERE rn=1 更简洁",
+    "steps": [
+      {"step": 1, "hint": "SELECT DISTINCT ON (user_id) ..."},
+      {"step": 2, "hint": "ORDER BY user_id, created_at DESC 取最新"}
+    ],
+    "tips": ["ORDER BY 的第一列必须是 DISTINCT ON 的列", "等价于 ROW_NUMBER() OVER (PARTITION BY col ORDER BY ...) = 1"],
+    "hint": "DISTINCT ON + ORDER BY",
+    "type": "query",
+    "answer_sql": "SELECT DISTINCT ON (ll.user_id)\n  u.username, ll.ip_address, ll.status, ll.created_at\nFROM login_logs ll\nJOIN users u ON u.id = ll.user_id\nORDER BY ll.user_id, ll.created_at DESC;",
+    "answer_explanation": "DISTINCT ON (user_id) 为每个用户只保留一行。ORDER BY user_id, created_at DESC 确保保留最新的登录记录。比 ROW_NUMBER 方案更简洁，是 PostgreSQL 的优雅特性。",
+    "tags": ["DISTINCT ON", "PostgreSQL特性", "每组取一条"]
+  },
+  {
+    "id": 154,
+    "category": "postgresql",
+    "title": "generate_series——序列生成",
+    "difficulty": 3,
+    "description": "使用 generate_series 生成最近30天的日期序列，LEFT JOIN 统计每天的订单数量（包括没有订单的日期）。",
+    "knowledge_points": "本题考察 generate_series 函数。它可以生成数字序列、日期序列、时间戳序列，常用于填补报表中缺失的日期。",
+    "tech_tips": "generate_series(start, end, step) - 生成序列; 数字: generate_series(1,10); 日期: generate_series(date, date, '1 day'::interval)",
+    "steps": [
+      {"step": 1, "hint": "generate_series(CURRENT_DATE - 29, CURRENT_DATE, '1 day') 生成日期"},
+      {"step": 2, "hint": "LEFT JOIN orders ON placed_at::date = 日期"},
+      {"step": 3, "hint": "COUNT 统计，COALESCE 处理0"}
+    ],
+    "tips": ["generate_series 比递归 CTE 更简洁高效", "可以生成小时级、分钟级的时间序列"],
+    "hint": "generate_series 生成连续日期",
+    "type": "query",
+    "answer_sql": "SELECT d::date AS order_date,\n       COALESCE(COUNT(o.id), 0) AS order_count,\n       COALESCE(SUM(o.grand_total), 0) AS revenue\nFROM generate_series(\n  CURRENT_DATE - INTERVAL '29 days',\n  CURRENT_DATE,\n  '1 day'::INTERVAL\n) AS d\nLEFT JOIN orders o ON o.placed_at::date = d::date\nGROUP BY d\nORDER BY d;",
+    "answer_explanation": "generate_series 生成连续30天日期序列。LEFT JOIN 确保没有订单的日期也出现在结果中。COALESCE 将 NULL 转为 0。比递归 CTE 方案更简洁。",
+    "tags": ["generate_series", "LEFT JOIN", "日期序列", "PostgreSQL特性"]
+  },
+  {
+    "id": 155,
+    "category": "postgresql",
+    "title": "全文搜索——tsvector 和 tsquery",
+    "difficulty": 4,
+    "description": "在帖子表中进行全文搜索。搜索标题或内容中包含特定关键词的帖子，按相关性排序。",
+    "knowledge_points": "本题考察 PostgreSQL 全文搜索。to_tsvector 将文本转为搜索向量，to_tsquery 将搜索词转为查询，@@ 匹配操作符。",
+    "tech_tips": "to_tsvector('english', text) - 文本向量化; to_tsquery('english', 'word') - 查询词; @@ - 匹配; ts_rank - 相关性排序",
+    "steps": [
+      {"step": 1, "hint": "to_tsvector('english', title || ' ' || body)"},
+      {"step": 2, "hint": "@@ to_tsquery('english', 'keyword')"},
+      {"step": 3, "hint": "ts_rank 计算相关性排序"}
+    ],
+    "tips": ["生产环境应创建 GIN 索引加速全文搜索", "可以用 || 合并多个字段搜索"],
+    "hint": "tsvector @@ tsquery",
+    "type": "query",
+    "answer_sql": "SELECT title,\n       LEFT(body, 100) AS excerpt,\n       ts_rank(\n         to_tsvector('english', COALESCE(title, '') || ' ' || COALESCE(body, '')),\n         to_tsquery('english', 'product & review')\n       ) AS relevance\nFROM posts\nWHERE to_tsvector('english', COALESCE(title, '') || ' ' || COALESCE(body, ''))\n      @@ to_tsquery('english', 'product & review')\n  AND status = 'published'\nORDER BY relevance DESC\nLIMIT 10;",
+    "answer_explanation": "to_tsvector 将文本分词为向量，to_tsquery 创建搜索查询。@@ 判断匹配。& 表示 AND（两个词都出现），| 表示 OR。ts_rank 计算相关性分数用于排序。",
+    "tags": ["全文搜索", "tsvector", "tsquery", "ts_rank"]
+  },
+  {
+    "id": 156,
+    "category": "postgresql",
+    "title": "EXPLAIN ANALYZE——查询计划分析",
+    "difficulty": 4,
+    "description": "使用 EXPLAIN ANALYZE 分析一个复杂查询的执行计划。找出一个慢查询的瓶颈所在。",
+    "knowledge_points": "本题考察 EXPLAIN ANALYZE。它不仅显示查询计划，还实际执行查询并显示每步的真实执行时间。是性能调优的核心工具。",
+    "tech_tips": "EXPLAIN ANALYZE query - 实际执行并显示计划; EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) - 更详细; Seq Scan vs Index Scan",
+    "steps": [
+      {"step": 1, "hint": "在查询前加 EXPLAIN ANALYZE"},
+      {"step": 2, "hint": "观察 Seq Scan 还是 Index Scan"},
+      {"step": 3, "hint": "找出 actual time 最大的节点"}
+    ],
+    "tips": ["Seq Scan = 全表扫描（大表时慢）", "Index Scan = 索引扫描（高效）", "actual time 第一个数字是首行时间，第二个是总时间"],
+    "hint": "EXPLAIN ANALYZE 分析瓶颈",
+    "type": "query",
+    "answer_sql": "EXPLAIN ANALYZE\nSELECT u.username, COUNT(o.id) AS order_count, SUM(o.grand_total) AS total_spent\nFROM users u\nJOIN orders o ON o.user_id = u.id\nWHERE o.status = 'delivered'\n  AND o.placed_at >= NOW() - INTERVAL '90 days'\nGROUP BY u.id, u.username\nHAVING SUM(o.grand_total) > 1000\nORDER BY total_spent DESC\nLIMIT 10;",
+    "answer_explanation": "EXPLAIN ANALYZE 显示查询执行计划和实际执行时间。关注点：Seq Scan（全表扫描，可能需要索引）、Nested Loop vs Hash Join（连接算法）、actual time（真实耗时）。这是性能调优的第一步。",
+    "tags": ["EXPLAIN ANALYZE", "查询计划", "性能分析"]
+  },
+  {
+    "id": 157,
+    "category": "postgresql",
+    "title": "UPSERT——INSERT ON CONFLICT",
+    "difficulty": 3,
+    "description": "实现 UPSERT 操作：如果系统配置已存在则更新值，不存在则插入新配置。",
+    "knowledge_points": "本题考察 PostgreSQL 的 UPSERT 语法。INSERT ... ON CONFLICT (column) DO UPDATE SET ... 在冲突时更新而非报错。",
+    "tech_tips": "INSERT ... ON CONFLICT (col) DO UPDATE SET col = EXCLUDED.col; EXCLUDED 引用待插入的值; DO NOTHING 忽略冲突",
+    "steps": [
+      {"step": 1, "hint": "INSERT INTO system_configs VALUES ..."},
+      {"step": 2, "hint": "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"}
+    ],
+    "tips": ["EXCLUDED 表示待插入的新值", "冲突列必须有唯一约束或主键"],
+    "hint": "ON CONFLICT DO UPDATE",
+    "type": "write",
+    "answer_sql": "INSERT INTO system_configs (key, value, description, updated_by)\nVALUES ('max_login_attempts', '5', '最大登录尝试次数', (SELECT id FROM users LIMIT 1))\nON CONFLICT (key) DO UPDATE SET\n  value = EXCLUDED.value,\n  description = EXCLUDED.description,\n  updated_at = NOW();",
+    "answer_explanation": "ON CONFLICT (key) 当 key 列冲突时执行 UPDATE。EXCLUDED 引用待插入行的值。这比先 SELECT 再决定 INSERT/UPDATE 更原子、更高效。DO NOTHING 是另一种选择——忽略冲突行。",
+    "tags": ["UPSERT", "ON CONFLICT", "INSERT", "PostgreSQL特性"]
+  },
+  {
+    "id": 158,
+    "category": "postgresql",
+    "title": "LATERAL JOIN——每组 Top-N",
+    "difficulty": 4,
+    "description": "请查找每个品牌销量最高的 3 个商品。对于每个活跃品牌，按订单项的总销售数量排序取前 3 名。返回品牌名称、商品名称和总销量。",
+    "knowledge_points": "LATERAL JOIN 允许子查询引用前面 FROM 子句中的表，类似于相关子查询但更灵活。它可以返回多行多列，非常适合 Top-N 每组查询。",
+    "tech_tips": "FROM a, LATERAL (SELECT ... FROM b WHERE b.x = a.x LIMIT n) sub - LATERAL 子查询可引用外部表",
+    "steps": [
+      {"step": 1, "hint": "以 brands 表为驱动表"},
+      {"step": 2, "hint": "使用 LATERAL JOIN 子查询，对每个品牌关联 products 和 order_items 统计销量"},
+      {"step": 3, "hint": "在 LATERAL 子查询中 ORDER BY + LIMIT 3 取每个品牌前 3"}
+    ],
+    "tips": ["LATERAL 子查询中可以引用外表的列，这是普通子查询做不到的", "LATERAL JOIN 比使用窗口函数的方案性能通常更好"],
+    "hint": "使用 LATERAL JOIN 实现 Top-N 每组",
+    "type": "query",
+    "answer_sql": "SELECT b.name AS brand_name,\n       top.product_name,\n       top.total_sold\nFROM brands b\nCROSS JOIN LATERAL (\n  SELECT p.name AS product_name,\n         COALESCE(SUM(oi.quantity), 0) AS total_sold\n  FROM products p\n  LEFT JOIN order_items oi ON oi.product_id = p.id\n  WHERE p.brand_id = b.id\n    AND p.status = 'active'\n  GROUP BY p.id, p.name\n  ORDER BY total_sold DESC\n  LIMIT 3\n) top\nWHERE b.is_active = TRUE\nORDER BY b.name, top.total_sold DESC;",
+    "answer_explanation": "LATERAL 关键字允许子查询引用外部的 brands 表（WHERE p.brand_id = b.id）。对每个品牌，子查询独立执行：连接 products 和 order_items，统计销量并取前 3。CROSS JOIN LATERAL 确保每个品牌都执行子查询。",
+    "tags": ["LATERAL JOIN", "Top-N", "每组前N", "PostgreSQL特性"]
+  },
+  {
+    "id": 159,
+    "category": "postgresql",
+    "title": "RETURNING 子句",
+    "difficulty": 3,
+    "description": "请编写一条 UPDATE 语句，将所有已过期（expires_at < NOW()）且状态为 active 的购物车标记为 abandoned，并返回被修改的购物车 ID、用户 ID 和过期时间。",
+    "knowledge_points": "RETURNING 子句是 PostgreSQL 对 INSERT/UPDATE/DELETE 的扩展，可以返回被操作行的数据，避免额外的 SELECT 查询。",
+    "tech_tips": "UPDATE ... SET ... WHERE ... RETURNING col1, col2 - 返回被修改的行; 适用于 INSERT、UPDATE、DELETE",
+    "steps": [
+      {"step": 1, "hint": "编写 UPDATE shopping_cart SET status = 'abandoned'"},
+      {"step": 2, "hint": "WHERE 条件：expires_at < NOW() AND status = 'active'"},
+      {"step": 3, "hint": "添加 RETURNING id, user_id, expires_at"}
+    ],
+    "tips": ["RETURNING * 返回所有列", "RETURNING 可以包含表达式，如 RETURNING id, NOW() - expires_at AS overdue_duration"],
+    "hint": "使用 RETURNING 子句获取被修改的行",
+    "type": "query",
+    "answer_sql": "UPDATE shopping_cart\nSET status = 'abandoned',\n    updated_at = NOW()\nWHERE expires_at < NOW()\n  AND status = 'active'\nRETURNING id, user_id, expires_at;",
+    "answer_explanation": "UPDATE 修改符合条件的购物车状态为 abandoned。RETURNING 子句直接返回被修改行的指定列，无需额外执行 SELECT 查询。这在需要知道哪些行被影响时非常高效。",
+    "tags": ["RETURNING", "UPDATE", "DML", "PostgreSQL特性"]
+  },
+  {
+    "id": 160,
+    "category": "postgresql",
+    "title": "字符串函数——CONCAT 与 ||",
+    "difficulty": 2,
+    "description": "请查询用户的完整姓名，将 first_name 和 last_name 合并，处理可能的 NULL 值。返回 user_id、合并后的全名、用户名长度（字符数），限制 20 条。",
+    "knowledge_points": "PostgreSQL 提供了丰富的字符串函数：CONCAT 自动忽略 NULL、|| 运算符拼接（遇 NULL 返回 NULL）、COALESCE 处理 NULL、LENGTH/CHAR_LENGTH 计算长度。",
+    "tech_tips": "CONCAT(a, b) - 自动忽略 NULL; a || b - NULL 会传播; COALESCE(a, 'default') - 空值替换",
+    "steps": [
+      {"step": 1, "hint": "JOIN users 和 user_profiles 表"},
+      {"step": 2, "hint": "使用 CONCAT 或 COALESCE + || 拼接姓名"},
+      {"step": 3, "hint": "使用 LENGTH 或 CHAR_LENGTH 计算用户名长度"}
+    ],
+    "tips": ["|| 运算符遇到 NULL 会返回 NULL，推荐使用 CONCAT 或先 COALESCE"],
+    "hint": "注意 || 和 CONCAT 对 NULL 的处理差异",
+    "type": "query",
+    "answer_sql": "SELECT up.user_id,\n       CONCAT(COALESCE(up.first_name, ''), ' ', COALESCE(up.last_name, '')) AS full_name,\n       LENGTH(u.username) AS username_length\nFROM user_profiles up\nJOIN users u ON u.id = up.user_id\nLIMIT 20;",
+    "answer_explanation": "COALESCE 将可能的 NULL 替换为空字符串，然后 CONCAT 拼接。LENGTH 返回字符串的字符数（非字节数）。如果直接用 || 运算符，任何一个 NULL 操作数都会导致整个结果为 NULL。",
+    "tags": ["CONCAT", "COALESCE", "LENGTH", "字符串函数"]
+  },
+  {
+    "id": 161,
+    "category": "postgresql",
+    "title": "日期时间函数——EXTRACT 与 DATE_TRUNC",
+    "difficulty": 2,
+    "description": "请统计每个月份（不区分年份）的订单数量，查看哪个月份下单最多。返回月份（1-12）和订单数量，按订单量降序排列。",
+    "knowledge_points": "EXTRACT(field FROM timestamp) 从时间戳中提取指定部分（year、month、day、hour 等）。DATE_TRUNC('month', timestamp) 将时间截断到月份精度。",
+    "tech_tips": "EXTRACT(MONTH FROM ts) - 提取月份; DATE_TRUNC('month', ts) - 截断到月; TO_CHAR(ts, 'YYYY-MM') - 格式化",
+    "steps": [
+      {"step": 1, "hint": "使用 EXTRACT(MONTH FROM placed_at) 提取月份"},
+      {"step": 2, "hint": "按月份分组统计订单数量"},
+      {"step": 3, "hint": "按订单量降序排列"}
+    ],
+    "tips": ["EXTRACT 返回的是 double precision 类型，可能需要转为整型"],
+    "hint": "使用 EXTRACT 函数提取时间戳的月份",
+    "type": "query",
+    "answer_sql": "SELECT EXTRACT(MONTH FROM placed_at)::int AS month_num,\n       COUNT(*) AS order_count\nFROM orders\nGROUP BY EXTRACT(MONTH FROM placed_at)\nORDER BY order_count DESC;",
+    "answer_explanation": "EXTRACT(MONTH FROM placed_at) 从下单时间提取月份数字（1-12），不区分年份。::int 将返回值转为整型。按月份分组后统计每月的订单总量，降序排列可以看出哪个月份最受欢迎。",
+    "tags": ["EXTRACT", "DATE_TRUNC", "日期函数", "GROUP BY"]
+  },
+  {
+    "id": 162,
+    "category": "postgresql",
+    "title": "INTERVAL 日期计算",
+    "difficulty": 2,
+    "description": "请查找超过 90 天未登录的活跃用户（is_active = true），返回用户名、邮箱和最后登录时间，按最后登录时间升序排列。",
+    "knowledge_points": "PostgreSQL 使用 INTERVAL 类型进行日期计算。支持 '90 days'、'3 months'、'1 year' 等多种写法。NOW() 返回当前时间戳。",
+    "tech_tips": "NOW() - INTERVAL '90 days' - 90天前; AGE(timestamp) - 计算距今的时间差; timestamp + INTERVAL '1 hour' - 日期加减",
+    "steps": [
+      {"step": 1, "hint": "过滤 is_active = true 且 last_login_at 在 90 天以前的用户"},
+      {"step": 2, "hint": "使用 last_login_at < NOW() - INTERVAL '90 days' 作为条件"},
+      {"step": 3, "hint": "注意处理 last_login_at 为 NULL 的情况（从未登录）"}
+    ],
+    "tips": ["last_login_at 可能为 NULL，表示从未登录，NULL 与任何值比较都返回 NULL（非 TRUE）"],
+    "hint": "使用 INTERVAL 进行日期范围计算",
+    "type": "query",
+    "answer_sql": "SELECT username, email, last_login_at\nFROM users\nWHERE is_active = TRUE\n  AND (last_login_at < NOW() - INTERVAL '90 days'\n       OR last_login_at IS NULL)\nORDER BY last_login_at ASC NULLS FIRST\nLIMIT 50;",
+    "answer_explanation": "NOW() - INTERVAL '90 days' 计算 90 天前的时间点。OR last_login_at IS NULL 包括从未登录的用户。NULLS FIRST 将 NULL 值排在最前面，表示最需要关注的用户。",
+    "tags": ["INTERVAL", "NOW()", "日期计算", "NULLS FIRST"]
+  },
+  {
+    "id": 163,
+    "category": "postgresql",
+    "title": "ARRAY_AGG 与 unnest",
+    "difficulty": 3,
+    "description": "请统计每个商品关联的标签，将标签名称聚合为数组。返回商品名称、标签数组和标签数量，只返回拥有 2 个以上标签的商品，限制 20 条。",
+    "knowledge_points": "ARRAY_AGG 将多行聚合为 PostgreSQL 原生数组。array_length(arr, 1) 返回数组长度。unnest(array) 可以将数组展开为多行。",
+    "tech_tips": "ARRAY_AGG(col ORDER BY col) - 聚合为有序数组; array_length(arr, 1) - 数组长度; unnest(arr) - 展开数组",
+    "steps": [
+      {"step": 1, "hint": "JOIN products、product_tag_map 和 product_tags 表"},
+      {"step": 2, "hint": "使用 ARRAY_AGG(pt.name) 将标签名聚合为数组"},
+      {"step": 3, "hint": "用 HAVING COUNT(*) > 2 过滤标签少的商品"}
+    ],
+    "tips": ["ARRAY_AGG 可以加 ORDER BY 子句控制数组中元素的顺序"],
+    "hint": "使用 ARRAY_AGG 聚合标签名称",
+    "type": "query",
+    "answer_sql": "SELECT p.name AS product_name,\n       ARRAY_AGG(pt.name ORDER BY pt.name) AS tag_names,\n       COUNT(*) AS tag_count\nFROM products p\nJOIN product_tag_map ptm ON ptm.product_id = p.id\nJOIN product_tags pt ON pt.id = ptm.tag_id\nGROUP BY p.id, p.name\nHAVING COUNT(*) > 2\nORDER BY tag_count DESC\nLIMIT 20;",
+    "answer_explanation": "ARRAY_AGG(pt.name ORDER BY pt.name) 将每个商品的标签名称聚合为按字母排序的数组。COUNT(*) 统计标签数量，HAVING 过滤。PostgreSQL 原生数组类型在存储和查询方面都有性能优势。",
+    "tags": ["ARRAY_AGG", "数组", "聚合", "多表关联"]
+  },
+  {
+    "id": 164,
+    "category": "postgresql",
+    "title": "正则表达式匹配",
+    "difficulty": 3,
+    "description": "请查找用户名符合以下规则的用户：以字母开头，只包含字母和数字，长度在 5-15 之间。返回用户名和邮箱，限制 20 条。",
+    "knowledge_points": "PostgreSQL 支持 POSIX 正则表达式运算符：~ 区分大小写匹配，~* 不区分大小写，!~ 不匹配。SIMILAR TO 提供 SQL 标准的正则语法。",
+    "tech_tips": "column ~ '^[A-Za-z][A-Za-z0-9]{4,14}$' - POSIX正则匹配; ~* - 不区分大小写; !~ - 不匹配",
+    "steps": [
+      {"step": 1, "hint": "使用 ~ 运算符进行正则匹配"},
+      {"step": 2, "hint": "正则模式：^[A-Za-z] 以字母开头，[A-Za-z0-9]{4,14}$ 后续 4-14 个字母数字"},
+      {"step": 3, "hint": "也可以结合 LENGTH 函数进一步验证"}
+    ],
+    "tips": ["PostgreSQL 的 ~ 使用 POSIX 正则语法，不同于 LIKE 的通配符语法"],
+    "hint": "使用 ~ 运算符进行正则表达式匹配",
+    "type": "query",
+    "answer_sql": "SELECT username, email\nFROM users\nWHERE username ~ '^[A-Za-z][A-Za-z0-9]{4,14}$'\nLIMIT 20;",
+    "answer_explanation": "~ 运算符执行 POSIX 正则表达式匹配。^[A-Za-z] 确保以字母开头，[A-Za-z0-9]{4,14}$ 确保后续是 4 到 14 个字母或数字（加上首字母共 5-15 个字符）。$ 锚定字符串结尾。",
+    "tags": ["正则表达式", "~", "POSIX", "模式匹配"]
+  },
+  {
+    "id": 165,
+    "category": "postgresql",
+    "title": "INET 类型与网络地址操作",
+    "difficulty": 3,
+    "description": "分析登录日志中的 IP 地址分布。请统计每个 /24 子网（即 IP 前三段相同）的登录次数，返回子网和登录次数，按登录次数降序排列，取前 10。",
+    "knowledge_points": "PostgreSQL 的 INET 类型支持网络地址操作。network(inet) 提取网络部分，host(inet) 提取主机部分。支持子网匹配运算符 <<。",
+    "tech_tips": "host(inet) - 提取IP字符串; inet_value << '192.168.1.0/24' - 子网包含; set_masklen(inet, 24) - 设置掩码",
+    "steps": [
+      {"step": 1, "hint": "使用 set_masklen + network 函数提取 /24 子网"},
+      {"step": 2, "hint": "按子网分组统计登录次数"},
+      {"step": 3, "hint": "排除 ip_address 为 NULL 的记录"}
+    ],
+    "tips": ["INET 类型存储更高效，支持索引和子网查询", "如果 ip_address 为 NULL 需要排除"],
+    "hint": "使用 network 和 set_masklen 函数提取 IP 子网",
+    "type": "query",
+    "answer_sql": "SELECT network(set_masklen(ip_address, 24)) AS ip_subnet,\n       COUNT(*) AS login_count\nFROM login_logs\nWHERE ip_address IS NOT NULL\nGROUP BY network(set_masklen(ip_address, 24))\nORDER BY login_count DESC\nLIMIT 10;",
+    "answer_explanation": "set_masklen(ip_address, 24) 将 IP 地址的子网掩码设为 /24（即前三段）。network() 提取网络地址部分。这样相同前三段的 IP 地址会被归到同一组。PostgreSQL 的 INET 类型提供了这些专用函数。",
+    "tags": ["INET", "网络地址", "set_masklen", "network"]
+  },
+  {
+    "id": 166,
+    "category": "postgresql",
+    "title": "NULLIF 与除零保护",
+    "difficulty": 2,
+    "description": "请计算每个活跃商品的折扣率：(compare_at_price - base_price) / compare_at_price * 100。注意 compare_at_price 可能为 NULL 或为 0，需要安全处理。返回商品名称、原价、售价和折扣百分比。",
+    "knowledge_points": "NULLIF(a, b) 当 a = b 时返回 NULL，常用于防止除以零。COALESCE 返回参数中第一个非 NULL 值。两者结合可以安全处理除法。",
+    "tech_tips": "NULLIF(value, 0) - 值为0时返回NULL; COALESCE(a, b, c) - 返回第一个非NULL值",
+    "steps": [
+      {"step": 1, "hint": "筛选有 compare_at_price 的活跃商品"},
+      {"step": 2, "hint": "使用 NULLIF(compare_at_price, 0) 防止除以零"},
+      {"step": 3, "hint": "计算折扣率并用 ROUND 保留两位小数"}
+    ],
+    "tips": ["除以零在 PostgreSQL 中会报错，必须提前处理", "COALESCE 和 NULLIF 组合是防止除零错误的经典模式"],
+    "hint": "使用 NULLIF 防止除以零",
+    "type": "query",
+    "answer_sql": "SELECT name,\n       compare_at_price AS original_price,\n       base_price AS sale_price,\n       ROUND(\n         (compare_at_price - base_price) / NULLIF(compare_at_price, 0) * 100,\n         2\n       ) AS discount_percent\nFROM products\nWHERE status = 'active'\n  AND compare_at_price IS NOT NULL\n  AND compare_at_price > base_price\nORDER BY discount_percent DESC\nLIMIT 20;",
+    "answer_explanation": "NULLIF(compare_at_price, 0) 在值为 0 时返回 NULL，避免除零错误。NULL 参与的运算结果都是 NULL 而非报错。ROUND(..., 2) 保留两位小数。额外过滤 compare_at_price > base_price 确保折扣率为正数。",
+    "tags": ["NULLIF", "COALESCE", "除零保护", "计算字段"]
+  },
+  {
+    "id": 167,
+    "category": "postgresql",
+    "title": "CTE + JSONB 综合报表",
+    "difficulty": 4,
+    "description": "请构建一个查询，统计每个部门的员工概况，以 JSON 格式输出。包含：部门名称、员工总数、平均工资（从 employee_contracts 表获取）、员工列表（JSON 数组，包含姓名和职位）。",
+    "knowledge_points": "将 CTE、JOIN、聚合函数和 JSONB 函数结合使用，是 PostgreSQL 复杂报表查询的典型模式。",
+    "tech_tips": "WITH 子句组织逻辑 + jsonb_agg + jsonb_build_object 构建 JSON 输出",
+    "steps": [
+      {"step": 1, "hint": "CTE: 关联 departments、employees、users、user_profiles 获取基础数据"},
+      {"step": 2, "hint": "LEFT JOIN employee_contracts 获取薪资信息（取最新活跃合同）"},
+      {"step": 3, "hint": "最终查询中使用 jsonb_agg + jsonb_build_object 聚合员工列表"}
+    ],
+    "tips": ["employee_contracts 可能有多条记录，取最新的合同", "注意 NULL 值的处理"],
+    "hint": "综合运用 CTE 组织查询逻辑和 JSONB 函数构建输出",
+    "type": "query",
+    "answer_sql": "WITH dept_employees AS (\n  SELECT d.name AS dept_name,\n         u.id AS user_id,\n         CONCAT(up.first_name, ' ', up.last_name) AS full_name,\n         e.position,\n         ec.base_salary\n  FROM departments d\n  JOIN employees e ON e.department_id = d.id\n  JOIN users u ON u.id = e.user_id\n  LEFT JOIN user_profiles up ON up.user_id = u.id\n  LEFT JOIN LATERAL (\n    SELECT base_salary\n    FROM employee_contracts\n    WHERE employee_id = e.id AND status = 'active'\n    ORDER BY start_date DESC\n    LIMIT 1\n  ) ec ON TRUE\n)\nSELECT dept_name,\n       COUNT(*) AS employee_count,\n       ROUND(AVG(base_salary), 2) AS avg_salary,\n       jsonb_agg(\n         jsonb_build_object('name', full_name, 'position', position)\n         ORDER BY full_name\n       ) AS employees\nFROM dept_employees\nGROUP BY dept_name\nORDER BY employee_count DESC;",
+    "answer_explanation": "CTE dept_employees 关联四张表获取每个员工的部门、姓名、职位和薪资。LATERAL 子查询取每个员工最新的活跃合同薪资。主查询按部门聚合：COUNT 统计人数，AVG 计算平均工资，jsonb_agg + jsonb_build_object 构建员工 JSON 数组。",
+    "tags": ["CTE", "JSONB", "LATERAL", "综合查询"]
+  },
+  {
+    "id": 168,
+    "category": "postgresql",
+    "title": "自定义排序——array_position",
+    "difficulty": 3,
+    "description": "请查询订单列表，按自定义的状态优先级排序：pending > confirmed > processing > shipped > delivered > cancelled > refunded。返回订单号、状态、下单时间和金额，限制 50 条。",
+    "knowledge_points": "PostgreSQL 中可以使用 CASE WHEN 实现自定义排序，也可以用 ARRAY 的 array_position 函数实现更优雅的自定义排序。",
+    "tech_tips": "ORDER BY array_position(ARRAY['a','b','c'], column) - 按数组位置自定义排序; 或用 CASE WHEN 赋排序值",
+    "steps": [
+      {"step": 1, "hint": "查询 orders 表的相关列"},
+      {"step": 2, "hint": "使用 array_position 定义排序顺序"},
+      {"step": 3, "hint": "按自定义顺序排列，同状态内按时间倒序"}
+    ],
+    "tips": ["array_position 比 CASE WHEN 更简洁", "如果值不在数组中，array_position 返回 NULL"],
+    "hint": "使用 array_position 实现自定义排序",
+    "type": "query",
+    "answer_sql": "SELECT order_number, status, placed_at, grand_total\nFROM orders\nORDER BY array_position(\n  ARRAY['pending','confirmed','processing','shipped','delivered','cancelled','refunded'],\n  status\n),\nplaced_at DESC\nLIMIT 50;",
+    "answer_explanation": "array_position 返回元素在数组中的位置（从 1 开始），实现自定义排序。ARRAY['pending','confirmed',...] 定义了状态的优先级顺序。同一状态内按 placed_at DESC 倒序排列。这比冗长的 CASE WHEN 写法更简洁优雅。",
+    "tags": ["array_position", "自定义排序", "ARRAY", "ORDER BY"]
+  },
+  {
+    "id": 169,
+    "category": "postgresql",
+    "title": "DO 匿名代码块",
+    "difficulty": 4,
+    "description": "请编写一个 DO 匿名代码块，检查 products 表中 base_price 为 0 的商品数量。如果存在这样的商品，使用 RAISE NOTICE 输出数量和警告信息。",
+    "knowledge_points": "DO $$ ... $$ 是 PostgreSQL 的匿名代码块，支持 PL/pgSQL 语法。可以声明变量、使用 IF/THEN/ELSE 逻辑、执行 DML。RAISE NOTICE 输出调试信息。",
+    "tech_tips": "DO $$ BEGIN ... END $$; - 匿名代码块; RAISE NOTICE '% items', count - 输出信息; DECLARE var INT; - 声明变量",
+    "steps": [
+      {"step": 1, "hint": "使用 DO $$ DECLARE ... BEGIN ... END $$; 结构"},
+      {"step": 2, "hint": "在 BEGIN 中用 SELECT COUNT(*) INTO 变量获取数量"},
+      {"step": 3, "hint": "用 IF ... THEN RAISE NOTICE 条件输出"}
+    ],
+    "tips": ["DO 块不能返回结果集，只能执行操作或输出 NOTICE", "使用 $$ 避免字符串中的引号冲突"],
+    "hint": "使用 DO 匿名代码块和 RAISE NOTICE",
+    "type": "query",
+    "answer_sql": "DO $$\nDECLARE\n  zero_count INT;\nBEGIN\n  SELECT COUNT(*) INTO zero_count\n  FROM products\n  WHERE base_price = 0;\n\n  IF zero_count > 0 THEN\n    RAISE NOTICE 'WARNING: Found % products with zero price!', zero_count;\n  ELSE\n    RAISE NOTICE 'OK: No products with zero price.';\n  END IF;\nEND\n$$;",
+    "answer_explanation": "DO $$ ... $$ 执行匿名 PL/pgSQL 代码块。DECLARE 声明局部变量 zero_count。SELECT ... INTO 将查询结果赋值给变量。IF/THEN/ELSE 进行条件判断，RAISE NOTICE 输出带格式化参数（%）的消息。",
+    "tags": ["DO", "PL/pgSQL", "RAISE NOTICE", "匿名代码块"]
+  },
+  {
+    "id": 170,
+    "category": "postgresql",
+    "title": "jsonb_agg 与 FILTER 综合统计",
+    "difficulty": 4,
+    "description": "请生成一个订单状态仪表盘：统计每种状态的订单数量、占比、平均金额，并将所有状态汇总为一个 JSON 对象。使用 FILTER 子句分状态统计。",
+    "knowledge_points": "FILTER (WHERE ...) 子句是 PostgreSQL 的聚合函数扩展，可以在聚合时按条件过滤行，比 CASE WHEN 更清晰。结合 jsonb_build_object 可以构建复杂的 JSON 报表。",
+    "tech_tips": "COUNT(*) FILTER (WHERE status = 'x') - 按条件过滤聚合; 比 SUM(CASE WHEN ... END) 更可读",
+    "steps": [
+      {"step": 1, "hint": "使用 FILTER (WHERE status = 'xxx') 分状态统计"},
+      {"step": 2, "hint": "计算占比：COUNT / total::numeric * 100"},
+      {"step": 3, "hint": "用 jsonb_build_object 将结果构建为 JSON 输出"}
+    ],
+    "tips": ["FILTER 子句比 CASE WHEN 更清晰，是 PostgreSQL 和 SQL 标准的特性", "注意整数除法需要转为 numeric"],
+    "hint": "使用 FILTER 子句按条件分别聚合",
+    "type": "query",
+    "answer_sql": "SELECT\n  COUNT(*) AS total_orders,\n  COUNT(*) FILTER (WHERE status = 'pending') AS pending_count,\n  COUNT(*) FILTER (WHERE status = 'delivered') AS delivered_count,\n  COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled_count,\n  ROUND(AVG(grand_total) FILTER (WHERE status = 'delivered'), 2) AS avg_delivered_amount,\n  ROUND(\n    COUNT(*) FILTER (WHERE status = 'delivered')::numeric / NULLIF(COUNT(*), 0) * 100,\n    2\n  ) AS delivery_rate\nFROM orders;",
+    "answer_explanation": "FILTER (WHERE status = 'xxx') 只对符合条件的行执行聚合，比 SUM(CASE WHEN ... THEN 1 END) 更可读。对 COUNT 和 AVG 都可以使用 FILTER。delivery_rate 计算了完成率百分比，用 NULLIF 防止除零。",
+    "tags": ["FILTER", "聚合", "JSONB", "仪表盘", "PostgreSQL特性"]
+  }
+]

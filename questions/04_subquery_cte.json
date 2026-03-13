@@ -1,0 +1,452 @@
+[
+  {
+    "id": 68,
+    "category": "subquery_cte",
+    "title": "标量子查询——高于平均价的商品",
+    "difficulty": 3,
+    "description": "产品团队需要找出价格高于所有商品平均价的活跃商品。请查询这些商品的名称、价格和平均价。",
+    "knowledge_points": "本题考察标量子查询。标量子查询返回单个值，可以在 WHERE、SELECT 中使用。WHERE col > (SELECT AVG(...)) 是最经典的用法。",
+    "tech_tips": "标量子查询返回单个值; 可用在 WHERE、SELECT、HAVING 中; 子查询每次执行返回一行一列",
+    "steps": [
+      {"step": 1, "hint": "子查询计算 AVG(base_price)"},
+      {"step": 2, "hint": "外层 WHERE base_price > (子查询)"}
+    ],
+    "tips": ["标量子查询如果返回多行会报错"],
+    "hint": "WHERE base_price > (SELECT AVG(base_price) FROM ...)",
+    "type": "query",
+    "answer_sql": "SELECT name, base_price,\n    (SELECT ROUND(AVG(base_price), 2) FROM products WHERE status = 'active') AS avg_price\nFROM products\nWHERE status = 'active'\n    AND base_price > (SELECT AVG(base_price) FROM products WHERE status = 'active')\nORDER BY base_price DESC;",
+    "answer_explanation": "WHERE 中的子查询计算活跃商品平均价，外层只返回高于平均价的商品。SELECT 中的子查询把平均价也展示出来方便对比。标量子查询只返回一个值，可以像常量一样使用。",
+    "tags": ["标量子查询", "AVG", "WHERE"]
+  },
+  {
+    "id": 69,
+    "category": "subquery_cte",
+    "title": "IN 子查询——购买过特定品牌的用户",
+    "difficulty": 3,
+    "description": "营销团队想找出购买过 Apple 品牌产品的所有用户。请使用 IN 子查询实现。",
+    "knowledge_points": "本题考察 IN 子查询。WHERE col IN (SELECT ...) 检查某值是否在子查询结果集中。子查询返回一列多行。",
+    "tech_tips": "WHERE col IN (SELECT col FROM ...) - 值在子查询结果中; 子查询返回多行单列",
+    "steps": [
+      {"step": 1, "hint": "子查询: 找出 Apple 品牌的所有商品 ID"},
+      {"step": 2, "hint": "再找出购买过这些商品的用户 ID"},
+      {"step": 3, "hint": "外层查询这些用户信息"}
+    ],
+    "tips": ["IN 子查询中如果包含 NULL 要小心", "多层嵌套时可以考虑用 JOIN 替代"],
+    "hint": "嵌套 IN 子查询逐层筛选",
+    "type": "query",
+    "answer_sql": "SELECT DISTINCT u.username, u.email\nFROM users u\nWHERE u.id IN (\n    SELECT o.user_id FROM orders o\n    WHERE o.id IN (\n        SELECT oi.order_id FROM order_items oi\n        WHERE oi.product_id IN (\n            SELECT p.id FROM products p\n            JOIN brands b ON b.id = p.brand_id\n            WHERE b.name = 'Apple'\n        )\n    )\n)\nORDER BY u.username;",
+    "answer_explanation": "三层嵌套 IN 子查询：先找 Apple 品牌商品 → 包含这些商品的订单 → 这些订单的用户。虽然可以用 JOIN 替代（且性能可能更好），但 IN 子查询的逻辑更直观。",
+    "tags": ["IN子查询", "嵌套子查询"]
+  },
+  {
+    "id": 70,
+    "category": "subquery_cte",
+    "title": "EXISTS 子查询——有评论的文章",
+    "difficulty": 3,
+    "description": "内容管理需要找出所有有已审核评论的已发布文章。请使用 EXISTS 子查询实现。",
+    "knowledge_points": "本题考察 EXISTS 子查询。EXISTS 检查子查询是否返回至少一行。EXISTS 通常比 IN 子查询性能更好，因为找到第一个匹配就停止。",
+    "tech_tips": "EXISTS (SELECT 1 FROM ... WHERE condition) - 存在性检查; 比 IN 更高效; NOT EXISTS - 不存在性检查",
+    "steps": [
+      {"step": 1, "hint": "WHERE EXISTS (SELECT 1 FROM comments ...)"},
+      {"step": 2, "hint": "子查询关联条件: comments.post_id = posts.id"}
+    ],
+    "tips": ["EXISTS 子查询中 SELECT 什么不重要，用 SELECT 1 即可", "EXISTS 找到一行就停止，性能优于 IN"],
+    "hint": "EXISTS 检查是否存在关联数据",
+    "type": "query",
+    "answer_sql": "SELECT p.title, p.published_at, p.view_count\nFROM posts p\nWHERE p.status = 'published'\n    AND EXISTS (\n        SELECT 1 FROM comments c\n        WHERE c.post_id = p.id AND c.is_approved = TRUE\n    )\nORDER BY p.published_at DESC;",
+    "answer_explanation": "EXISTS 子查询检查每篇文章是否有已审核评论。子查询用 c.post_id = p.id 关联外层查询（相关子查询）。EXISTS 一旦找到匹配就返回 TRUE 并停止，比 IN 子查询更高效。",
+    "tags": ["EXISTS", "相关子查询"]
+  },
+  {
+    "id": 71,
+    "category": "subquery_cte",
+    "title": "NOT EXISTS——从未被购买的商品",
+    "difficulty": 3,
+    "description": "库存管理需要找出从未被购买过的活跃商品（没有出现在任何 order_items 中）。请使用 NOT EXISTS 实现。",
+    "knowledge_points": "本题考察 NOT EXISTS 反连接。NOT EXISTS 找出\"不存在关联数据\"的记录，比 NOT IN 更安全（不受 NULL 影响）。",
+    "tech_tips": "NOT EXISTS - 不存在关联数据; 比 NOT IN 更安全; NOT IN 遇到 NULL 会返回空结果",
+    "steps": [
+      {"step": 1, "hint": "WHERE NOT EXISTS (SELECT 1 FROM order_items ...)"},
+      {"step": 2, "hint": "子查询关联: order_items.product_id = products.id"}
+    ],
+    "tips": ["NOT IN 如果子查询结果含 NULL 会返回空集", "NOT EXISTS 不受 NULL 影响，是更安全的选择"],
+    "hint": "NOT EXISTS 比 NOT IN 更安全",
+    "type": "query",
+    "answer_sql": "SELECT p.name, p.sku, p.base_price, p.created_at\nFROM products p\nWHERE p.status = 'active'\n    AND NOT EXISTS (\n        SELECT 1 FROM order_items oi\n        WHERE oi.product_id = p.id\n    )\nORDER BY p.created_at DESC;",
+    "answer_explanation": "NOT EXISTS 找出在 order_items 中没有任何记录的商品——即从未被购买过的商品。NOT EXISTS 比 NOT IN 更安全：如果 order_items.product_id 有 NULL 值，NOT IN 会返回空集，而 NOT EXISTS 不受影响。",
+    "tags": ["NOT EXISTS", "反连接", "安全"]
+  },
+  {
+    "id": 72,
+    "category": "subquery_cte",
+    "title": "相关子查询——每个商品的最新评价",
+    "difficulty": 3,
+    "description": "商品详情页需要展示每个商品的最新一条评价。请用相关子查询查询每个活跃商品及其最新评价的标题和评分。",
+    "knowledge_points": "本题考察相关子查询（Correlated Subquery）。相关子查询引用外层查询的列，对外层每一行执行一次。虽然性能不如 JOIN，但某些场景下更直观。",
+    "tech_tips": "相关子查询: 子查询引用外层表的列; 对外层每一行执行一次; 也可用 LATERAL JOIN 替代",
+    "steps": [
+      {"step": 1, "hint": "SELECT 中用子查询获取最新评价标题"},
+      {"step": 2, "hint": "子查询用 ORDER BY created_at DESC LIMIT 1"}
+    ],
+    "tips": ["相关子查询对每行执行一次，大数据量时性能较差", "LATERAL JOIN 是更高效的替代方案"],
+    "hint": "子查询中 WHERE r.product_id = p.id ORDER BY ... LIMIT 1",
+    "type": "query",
+    "answer_sql": "SELECT p.name AS product_name, p.base_price,\n    (SELECT r.title FROM reviews r WHERE r.product_id = p.id ORDER BY r.created_at DESC LIMIT 1) AS latest_review_title,\n    (SELECT r.rating FROM reviews r WHERE r.product_id = p.id ORDER BY r.created_at DESC LIMIT 1) AS latest_review_rating\nFROM products p\nWHERE p.status = 'active'\nORDER BY p.base_price DESC\nLIMIT 20;",
+    "answer_explanation": "SELECT 中的相关子查询对每个商品查找最新评价。子查询引用外层的 p.id，对每行执行一次。ORDER BY created_at DESC LIMIT 1 取最新的一条。注意这种写法在大数据量时性能较差，可以用 LATERAL JOIN 优化。",
+    "tags": ["相关子查询", "LIMIT", "SELECT子查询"]
+  },
+  {
+    "id": 73,
+    "category": "subquery_cte",
+    "title": "FROM 子查询——派生表",
+    "difficulty": 3,
+    "description": "分析团队需要找出订单量排名前10%的用户。请先统计每个用户的订单量，再从中筛选前10%。",
+    "knowledge_points": "本题考察 FROM 子查询（派生表/内联视图）。子查询放在 FROM 中生成一个临时表，外层可以像操作普通表一样查询它。",
+    "tech_tips": "FROM (SELECT ...) AS alias - 派生表; 子查询结果作为临时表; 必须给别名",
+    "steps": [
+      {"step": 1, "hint": "内层子查询统计每用户订单量"},
+      {"step": 2, "hint": "用 PERCENT_RANK 或子查询找前10%的阈值"},
+      {"step": 3, "hint": "外层过滤超过阈值的用户"}
+    ],
+    "tips": ["FROM 子查询必须有别名", "也可以用 CTE 替代，可读性更好"],
+    "hint": "FROM (子查询) AS 别名",
+    "type": "query",
+    "answer_sql": "SELECT username, order_count\nFROM (\n    SELECT u.username, COUNT(*) AS order_count,\n        NTILE(10) OVER (ORDER BY COUNT(*) DESC) AS decile\n    FROM users u\n    JOIN orders o ON o.user_id = u.id\n    GROUP BY u.id, u.username\n) ranked\nWHERE decile = 1\nORDER BY order_count DESC;",
+    "answer_explanation": "内层子查询统计每个用户的订单量，并用 NTILE(10) 将用户分为10等份（十分位数）。外层 WHERE decile = 1 筛选订单量最多的前10%用户。FROM 子查询（派生表）让我们可以对聚合+窗口函数的结果再过滤。",
+    "tags": ["FROM子查询", "派生表", "NTILE"]
+  },
+  {
+    "id": 74,
+    "category": "subquery_cte",
+    "title": "基础 CTE——WITH 简化查询",
+    "difficulty": 3,
+    "description": "请使用 CTE (WITH) 重写\"高于平均价的商品\"查询。先用 CTE 计算平均价格，再在主查询中引用。",
+    "knowledge_points": "本题考察 CTE（Common Table Expression）。WITH 子句定义临时命名查询，让复杂 SQL 更清晰易读。CTE 可以像表一样被引用。",
+    "tech_tips": "WITH cte_name AS (SELECT ...) SELECT ... FROM cte_name - CTE 语法; CTE 提升可读性; 可定义多个 CTE",
+    "steps": [
+      {"step": 1, "hint": "WITH avg_price AS (SELECT AVG(base_price)...)"},
+      {"step": 2, "hint": "主查询引用 CTE: WHERE base_price > (SELECT * FROM avg_price)"}
+    ],
+    "tips": ["CTE 让复杂查询更易读和维护", "CTE 在同一查询中可以被多次引用"],
+    "hint": "WITH ... AS (...) SELECT ...",
+    "type": "query",
+    "answer_sql": "WITH avg_price AS (\n    SELECT ROUND(AVG(base_price), 2) AS avg_val\n    FROM products WHERE status = 'active'\n)\nSELECT p.name, p.base_price, ap.avg_val AS avg_price\nFROM products p\nCROSS JOIN avg_price ap\nWHERE p.status = 'active' AND p.base_price > ap.avg_val\nORDER BY p.base_price DESC;",
+    "answer_explanation": "CTE avg_price 先计算平均价格，主查询通过 CROSS JOIN 引用它（因为 CTE 只有一行，CROSS JOIN 不会产生笛卡尔积问题）。CTE 比嵌套子查询更清晰，且可以被多次引用。",
+    "tags": ["CTE", "WITH", "CROSS JOIN"]
+  },
+  {
+    "id": 75,
+    "category": "subquery_cte",
+    "title": "多 CTE 链式查询",
+    "difficulty": 3,
+    "description": "营销分析需要找出\"高价值客户购买的热门商品\"。请定义三个 CTE：高价值客户（消费前20%）、这些客户购买的商品、每个商品的购买次数，最后取前10。",
+    "knowledge_points": "本题考察多个 CTE 的链式使用。多个 CTE 用逗号分隔定义，后面的 CTE 可以引用前面的 CTE。这让复杂的多步分析变得清晰。",
+    "tech_tips": "WITH cte1 AS (...), cte2 AS (...), cte3 AS (...) SELECT ... - 多CTE; 后面的CTE可引用前面的",
+    "steps": [
+      {"step": 1, "hint": "CTE1: 高价值客户（消费前20%）"},
+      {"step": 2, "hint": "CTE2: 这些客户的订单明细"},
+      {"step": 3, "hint": "CTE3: 按商品聚合购买次数"},
+      {"step": 4, "hint": "主查询取前10"}
+    ],
+    "tips": ["CTE 之间用逗号分隔，只在开头写一次 WITH", "清晰命名每个 CTE 提升可读性"],
+    "hint": "多个 CTE 逐步筛选和聚合",
+    "type": "query",
+    "answer_sql": "WITH vip_customers AS (\n    SELECT user_id, SUM(grand_total) AS total_spent\n    FROM orders WHERE status = 'delivered'\n    GROUP BY user_id\n    ORDER BY total_spent DESC\n    LIMIT (SELECT COUNT(DISTINCT user_id) / 5 FROM orders)\n),\nvip_orders AS (\n    SELECT oi.product_id, oi.product_name\n    FROM order_items oi\n    JOIN orders o ON o.id = oi.order_id\n    WHERE o.user_id IN (SELECT user_id FROM vip_customers)\n),\nproduct_popularity AS (\n    SELECT product_id, product_name, COUNT(*) AS purchase_count\n    FROM vip_orders\n    GROUP BY product_id, product_name\n)\nSELECT product_name, purchase_count\nFROM product_popularity\nORDER BY purchase_count DESC\nLIMIT 10;",
+    "answer_explanation": "三个 CTE 链式处理：vip_customers 找出高消费用户 → vip_orders 获取他们的购买记录 → product_popularity 统计每商品的购买次数。主查询取前10。这种\"流水线\"式的 CTE 写法让复杂分析逻辑一目了然。",
+    "tags": ["多CTE", "链式查询", "WITH"]
+  },
+  {
+    "id": 76,
+    "category": "subquery_cte",
+    "title": "WITH RECURSIVE——部门层级展开",
+    "difficulty": 4,
+    "description": "组织架构展示需要递归展开部门层级。department_hierarchy 表存储了部门的父子关系。请用递归 CTE 生成所有部门从根到叶的完整路径。",
+    "knowledge_points": "本题考察 WITH RECURSIVE 递归 CTE。递归 CTE 有基础条件（锚定成员）和递归条件（递归成员），可以遍历树状结构。",
+    "tech_tips": "WITH RECURSIVE cte AS (base UNION ALL recursive) - 递归CTE; 锚定成员: 初始行; 递归成员: 引用CTE自身",
+    "steps": [
+      {"step": 1, "hint": "锚定成员：找出顶层部门（parent_id IS NULL）"},
+      {"step": 2, "hint": "递归成员：JOIN 子部门"},
+      {"step": 3, "hint": "在递归过程中拼接路径"}
+    ],
+    "tips": ["注意设置递归终止条件，防止无限循环", "PostgreSQL 默认最大递归深度较高，但建议显式设置"],
+    "hint": "WITH RECURSIVE 遍历树结构",
+    "type": "query",
+    "answer_sql": "WITH RECURSIVE dept_tree AS (\n    SELECT dh.department_id, d.name, dh.parent_id, 0 AS level,\n           d.name::text AS full_path\n    FROM department_hierarchy dh\n    JOIN departments d ON d.id = dh.department_id\n    WHERE dh.parent_id IS NULL\n    UNION ALL\n    SELECT dh.department_id, d.name, dh.parent_id, dt.level + 1,\n           dt.full_path || ' > ' || d.name\n    FROM department_hierarchy dh\n    JOIN departments d ON d.id = dh.department_id\n    JOIN dept_tree dt ON dh.parent_id = dt.department_id\n)\nSELECT level, name, full_path\nFROM dept_tree\nORDER BY full_path;",
+    "answer_explanation": "WITH RECURSIVE 递归遍历部门层级：锚定成员找出顶层部门（parent_id IS NULL），递归成员每次 JOIN 下一层子部门。full_path 在递归过程中拼接路径。UNION ALL 连接所有层级的结果。",
+    "tags": ["WITH RECURSIVE", "递归CTE", "树结构"]
+  },
+  {
+    "id": 77,
+    "category": "subquery_cte",
+    "title": "WITH RECURSIVE——员工管理链",
+    "difficulty": 4,
+    "description": "HR 需要找出某个员工到 CEO 的完整上级链。employees 表有 manager_id 自关联。请用递归 CTE 查找指定员工的所有上级。",
+    "knowledge_points": "本题是递归 CTE 的另一个经典场景——从叶节点向上遍历到根节点。与从根向下的遍历方向相反。",
+    "tech_tips": "从叶到根的递归: 锚定成员是目标员工, 递归成员通过 manager_id 向上查找",
+    "steps": [
+      {"step": 1, "hint": "锚定成员：指定员工"},
+      {"step": 2, "hint": "递归成员：通过 manager_id 找到上级"},
+      {"step": 3, "hint": "每层记录层级编号"}
+    ],
+    "tips": ["向上递归和向下递归的区别在于 JOIN 条件的方向"],
+    "hint": "递归方向从下到上",
+    "type": "query",
+    "answer_sql": "WITH RECURSIVE chain AS (\n    SELECT e.id, e.employee_number, e.job_title, e.manager_id, 0 AS level\n    FROM employees e\n    WHERE e.employee_number = 'EMP001'\n    UNION ALL\n    SELECT m.id, m.employee_number, m.job_title, m.manager_id, c.level + 1\n    FROM employees m\n    JOIN chain c ON c.manager_id = m.id\n)\nSELECT level, employee_number, job_title\nFROM chain\nORDER BY level;",
+    "answer_explanation": "锚定成员选择指定员工（EMP001），递归成员通过 manager_id 向上查找经理。c.manager_id = m.id 的方向是从下向上。level 记录距离起始员工的层级数。结果展示从该员工到 CEO 的完整上级链。",
+    "tags": ["WITH RECURSIVE", "自关联", "管理链"]
+  },
+  {
+    "id": 78,
+    "category": "subquery_cte",
+    "title": "LATERAL JOIN——每组取前N",
+    "difficulty": 4,
+    "description": "商品推荐需要展示每个品类中评分最高的3个商品。请使用 LATERAL JOIN 实现。",
+    "knowledge_points": "本题考察 LATERAL JOIN。LATERAL 允许子查询引用前面 FROM 中的表。这是解决\"每组取 Top N\"问题的优雅方案。",
+    "tech_tips": "JOIN LATERAL (SELECT ... WHERE ref = outer.col LIMIT n) ON TRUE - 每组取前N; 比相关子查询性能更好",
+    "steps": [
+      {"step": 1, "hint": "外层遍历 product_categories"},
+      {"step": 2, "hint": "LATERAL 子查询对每个品类取评分最高的3个商品"},
+      {"step": 3, "hint": "子查询中引用外层的 category_id"}
+    ],
+    "tips": ["LATERAL 子查询可以引用左边 FROM 中的列", "ON TRUE 因为 LATERAL 已经在内部做了关联"],
+    "hint": "LATERAL 允许子查询引用外层",
+    "type": "query",
+    "answer_sql": "SELECT pc.name AS category_name, top_products.*\nFROM product_categories pc\nJOIN LATERAL (\n    SELECT p.name AS product_name, p.base_price,\n           ROUND(AVG(r.rating), 2) AS avg_rating\n    FROM products p\n    LEFT JOIN reviews r ON r.product_id = p.id AND r.is_approved = TRUE\n    WHERE p.category_id = pc.id AND p.status = 'active'\n    GROUP BY p.id, p.name, p.base_price\n    HAVING COUNT(r.id) > 0\n    ORDER BY avg_rating DESC\n    LIMIT 3\n) top_products ON TRUE\nORDER BY pc.name, top_products.avg_rating DESC;",
+    "answer_explanation": "LATERAL 子查询对每个品类独立执行：关联条件 p.category_id = pc.id 引用外层的 pc.id。每次取该品类评分最高的3个商品。LATERAL 比相关子查询更高效，是 PostgreSQL 解决\"每组取 Top N\"的推荐方案。",
+    "tags": ["LATERAL JOIN", "每组TopN", "AVG"]
+  },
+  {
+    "id": 79,
+    "category": "subquery_cte",
+    "title": "子查询 vs JOIN 的选择",
+    "difficulty": 3,
+    "description": "找出下单总额超过平均用户消费的用户。请分别用子查询和 JOIN 两种方式实现，对比写法差异。",
+    "knowledge_points": "本题对比 子查询和 JOIN 两种实现方式。理解何时用子查询（逻辑清晰）、何时用 JOIN（性能更好），是 SQL 进阶的关键。",
+    "tech_tips": "子查询适合: 过滤条件、单值比较; JOIN适合: 需要关联数据; 性能通常 JOIN > 子查询",
+    "steps": [
+      {"step": 1, "hint": "方式1: CTE 计算平均消费，主查询 HAVING 过滤"},
+      {"step": 2, "hint": "方式2: FROM 子查询预计算，再过滤"}
+    ],
+    "tips": ["现代数据库优化器通常能将两种写法优化为相同执行计划", "可读性也是选择的重要因素"],
+    "hint": "比较两种实现方式",
+    "type": "query",
+    "answer_sql": "WITH user_spending AS (\n    SELECT user_id, SUM(grand_total) AS total_spent\n    FROM orders WHERE status = 'delivered'\n    GROUP BY user_id\n),\navg_spending AS (\n    SELECT AVG(total_spent) AS avg_val FROM user_spending\n)\nSELECT u.username, us.total_spent, ROUND(avs.avg_val, 2) AS avg_spending\nFROM user_spending us\nJOIN users u ON u.id = us.user_id\nCROSS JOIN avg_spending avs\nWHERE us.total_spent > avs.avg_val\nORDER BY us.total_spent DESC;",
+    "answer_explanation": "CTE 分三步：user_spending 计算每用户消费总额 → avg_spending 计算平均值 → 主查询筛选超过平均值的用户。CTE 让每一步的逻辑清晰可见。如果用嵌套子查询实现，同样的逻辑会嵌套三层，可读性较差。",
+    "tags": ["CTE", "子查询", "比较"]
+  },
+  {
+    "id": 80,
+    "category": "subquery_cte",
+    "title": "ALL/ANY 子查询比较",
+    "difficulty": 3,
+    "description": "找出比所有（ALL）\"经济型\"价格段（base_price < 50）的商品都贵的商品，即价格高于\"经济型\"最高价的商品。",
+    "knowledge_points": "本题考察 ALL 和 ANY 子查询比较。> ALL (子查询) 等价于大于子查询返回的所有值（即大于 MAX）。> ANY 等价于大于任意一个值（即大于 MIN）。",
+    "tech_tips": "> ALL (SELECT ...) - 大于所有值; > ANY (SELECT ...) - 大于任一值; = ANY 等价于 IN",
+    "steps": [
+      {"step": 1, "hint": "子查询选出经济型商品的价格"},
+      {"step": 2, "hint": "外层用 > ALL 比较"}
+    ],
+    "tips": ["x > ALL (子查询) 等价于 x > (SELECT MAX(...) FROM 子查询)", "如果子查询返回空集，> ALL 结果为 TRUE"],
+    "hint": "> ALL 大于所有值",
+    "type": "query",
+    "answer_sql": "SELECT name, base_price\nFROM products\nWHERE status = 'active'\n    AND base_price > ALL (\n        SELECT base_price FROM products\n        WHERE base_price < 50 AND status = 'active'\n    )\nORDER BY base_price ASC\nLIMIT 20;",
+    "answer_explanation": "> ALL (子查询) 要求 base_price 大于子查询返回的所有值，即大于经济型商品中最高的价格。等价于 > (SELECT MAX(base_price) FROM products WHERE base_price < 50)，但 ALL 写法更语义化。",
+    "tags": ["ALL", "ANY", "子查询比较"]
+  },
+  {
+    "id": 81,
+    "category": "subquery_cte",
+    "title": "CTE 数据预处理——客户分层",
+    "difficulty": 4,
+    "description": "营销团队需要将客户按消费金额分为四个层级：钻石（前10%）、金（10-30%）、银（30-60%）、铜（后40%）。请用 CTE 和 NTILE 实现。",
+    "knowledge_points": "本题考察 CTE + 窗口函数做数据分层。NTILE(n) 将数据等分为 n 组，常用于百分位分层。",
+    "tech_tips": "NTILE(n) OVER (ORDER BY ...) - 等分为n组; CTE 预处理后外层分层; CASE WHEN 映射分组到标签",
+    "steps": [
+      {"step": 1, "hint": "CTE1: 计算每用户总消费"},
+      {"step": 2, "hint": "CTE2: 用 NTILE(10) 分为十分位"},
+      {"step": 3, "hint": "主查询: CASE WHEN 映射到客户层级"}
+    ],
+    "tips": ["NTILE 将数据尽量均分", "分层比例可能不完全精确"],
+    "hint": "CTE + NTILE 分层",
+    "type": "query",
+    "answer_sql": "WITH customer_spending AS (\n    SELECT user_id, SUM(grand_total) AS total_spent\n    FROM orders WHERE status = 'delivered'\n    GROUP BY user_id\n),\ncustomer_ranked AS (\n    SELECT user_id, total_spent,\n        NTILE(10) OVER (ORDER BY total_spent DESC) AS decile\n    FROM customer_spending\n)\nSELECT\n    CASE\n        WHEN decile = 1 THEN '钻石'\n        WHEN decile <= 3 THEN '金'\n        WHEN decile <= 6 THEN '银'\n        ELSE '铜'\n    END AS tier,\n    COUNT(*) AS customer_count,\n    ROUND(AVG(total_spent), 2) AS avg_spent,\n    ROUND(MIN(total_spent), 2) AS min_spent,\n    ROUND(MAX(total_spent), 2) AS max_spent\nFROM customer_ranked\nGROUP BY tier\nORDER BY avg_spent DESC;",
+    "answer_explanation": "两个 CTE 逐步处理：customer_spending 计算每用户总消费 → customer_ranked 用 NTILE(10) 分十等份。主查询用 CASE WHEN 将十分位映射为四个层级（钻石/金/银/铜），再按层级统计各指标。",
+    "tags": ["CTE", "NTILE", "CASE WHEN", "客户分层"]
+  },
+  {
+    "id": 82,
+    "category": "subquery_cte",
+    "title": "子查询作为计算列",
+    "difficulty": 3,
+    "description": "商品列表需要展示每个商品的评论数和平均评分。请在 SELECT 中使用相关子查询获取这些信息。",
+    "knowledge_points": "本题考察 SELECT 中的相关子查询。SELECT 中的子查询为每行计算一个值。虽然 LEFT JOIN + GROUP BY 也能实现，但子查询写法在某些场景下更直观。",
+    "tech_tips": "SELECT (SELECT ... WHERE sub.col = outer.col) AS alias - SELECT 中的子查询; 每行执行一次",
+    "steps": [
+      {"step": 1, "hint": "SELECT 中写两个子查询分别获取评论数和评分"}
+    ],
+    "tips": ["SELECT 中的子查询必须返回单个值", "大数据量时考虑用 LEFT JOIN 替代"],
+    "hint": "SELECT 中的子查询为每行计算值",
+    "type": "query",
+    "answer_sql": "SELECT p.name, p.base_price,\n    (SELECT COUNT(*) FROM reviews r WHERE r.product_id = p.id AND r.is_approved = TRUE) AS review_count,\n    (SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.product_id = p.id AND r.is_approved = TRUE) AS avg_rating\nFROM products p\nWHERE p.status = 'active'\nORDER BY review_count DESC\nLIMIT 20;",
+    "answer_explanation": "两个相关子查询分别计算每个商品的评论数和平均评分。子查询中 r.product_id = p.id 关联外层，对每行执行一次。这种写法直观但有 N+1 查询的性能问题，可以用 LEFT JOIN + GROUP BY 优化。",
+    "tags": ["相关子查询", "SELECT子查询", "COUNT", "AVG"]
+  },
+  {
+    "id": 83,
+    "category": "subquery_cte",
+    "title": "CTE + 窗口函数——销售排名",
+    "difficulty": 4,
+    "description": "生成按分类的商品销售排名报表。每个分类内按销售额排名，显示排名、商品名、分类名和销售额。",
+    "knowledge_points": "本题考察 CTE + 窗口函数 RANK 实现分组排名。先用 CTE 汇总数据，再用窗口函数计算分组内排名。",
+    "tech_tips": "RANK() OVER (PARTITION BY ... ORDER BY ...) - 分组排名; CTE 预聚合 + 窗口函数排名",
+    "steps": [
+      {"step": 1, "hint": "CTE: 按商品和分类统计销售额"},
+      {"step": 2, "hint": "主查询: RANK() OVER (PARTITION BY category)"},
+      {"step": 3, "hint": "可选: WHERE rank <= 5 取每分类前5"}
+    ],
+    "tips": ["RANK 有并列会跳过排名，DENSE_RANK 不会跳过"],
+    "hint": "CTE + RANK() OVER (PARTITION BY ...)",
+    "type": "query",
+    "answer_sql": "WITH product_sales AS (\n    SELECT p.id AS product_id, p.name AS product_name,\n           pc.name AS category_name,\n           SUM(oi.line_total) AS total_sales\n    FROM order_items oi\n    JOIN orders o ON o.id = oi.order_id AND o.status = 'delivered'\n    JOIN products p ON p.id = oi.product_id\n    JOIN product_categories pc ON pc.id = p.category_id\n    GROUP BY p.id, p.name, pc.name\n),\nranked AS (\n    SELECT *, RANK() OVER (PARTITION BY category_name ORDER BY total_sales DESC) AS sales_rank\n    FROM product_sales\n)\nSELECT sales_rank, product_name, category_name, ROUND(total_sales, 2) AS total_sales\nFROM ranked\nWHERE sales_rank <= 3\nORDER BY category_name, sales_rank;",
+    "answer_explanation": "CTE product_sales 先聚合每个商品的总销售额。CTE ranked 使用 RANK() OVER (PARTITION BY category ORDER BY total_sales DESC) 在每个分类内排名。主查询筛选排名前3的商品。两层 CTE 让逻辑清晰分离。",
+    "tags": ["CTE", "RANK", "PARTITION BY", "分组排名"]
+  },
+  {
+    "id": 84,
+    "category": "subquery_cte",
+    "title": "WITH RECURSIVE——数字序列生成",
+    "difficulty": 3,
+    "description": "分析需要一个连续日期序列来做 LEFT JOIN（确保没有数据的日期也显示）。请用递归 CTE 生成 2025 年 1 月的连续日期序列。",
+    "knowledge_points": "本题考察 WITH RECURSIVE 生成序列。除了遍历树结构，递归 CTE 还可以生成数字序列或日期序列。PostgreSQL 的 generate_series 更方便，但递归 CTE 是通用方案。",
+    "tech_tips": "WITH RECURSIVE 生成序列: 锚定成员是起始值, 递归成员 +1; PostgreSQL 的 generate_series 更简便",
+    "steps": [
+      {"step": 1, "hint": "锚定成员: DATE '2025-01-01'"},
+      {"step": 2, "hint": "递归成员: d + INTERVAL '1 day'"},
+      {"step": 3, "hint": "终止条件: d < '2025-02-01'"}
+    ],
+    "tips": ["PostgreSQL 推荐用 generate_series 替代", "递归 CTE 是标准 SQL 的通用方案"],
+    "hint": "递归 CTE 生成日期序列",
+    "type": "query",
+    "answer_sql": "WITH RECURSIVE date_series AS (\n    SELECT DATE '2025-01-01' AS d\n    UNION ALL\n    SELECT d + 1\n    FROM date_series\n    WHERE d < DATE '2025-01-31'\n)\nSELECT d AS date, COALESCE(order_count, 0) AS order_count\nFROM date_series\nLEFT JOIN (\n    SELECT placed_at::date AS order_date, COUNT(*) AS order_count\n    FROM orders\n    GROUP BY order_date\n) daily ON daily.order_date = date_series.d\nORDER BY d;",
+    "answer_explanation": "递归 CTE 从 2025-01-01 开始，每次 +1 天，直到 2025-01-31。LEFT JOIN 订单统计数据确保没有订单的日期也显示（order_count = 0）。这是确保报表日期连续的标准做法。",
+    "tags": ["WITH RECURSIVE", "日期序列", "LEFT JOIN"]
+  },
+  {
+    "id": 85,
+    "category": "subquery_cte",
+    "title": "CTE 用于 DML——更新基于统计的数据",
+    "difficulty": 4,
+    "description": "需要根据评论统计更新商品的某些信息。请用 CTE 先计算每个商品的平均评分和评论数，然后展示哪些商品需要更新（模拟 UPDATE 的 SELECT 版本）。",
+    "knowledge_points": "本题展示 CTE 在 DML 中的使用。CTE 不仅用于 SELECT，也可以用在 UPDATE、DELETE、INSERT 中。先用 CTE 计算目标，再在 DML 中引用。",
+    "tech_tips": "WITH cte AS (...) UPDATE table SET ... FROM cte WHERE ... - CTE 用于 UPDATE; CTE 在 DML 中提供数据来源",
+    "steps": [
+      {"step": 1, "hint": "CTE: 计算每商品的评论统计"},
+      {"step": 2, "hint": "主查询: 展示需要更新的商品（用 SELECT 代替 UPDATE 演示）"}
+    ],
+    "tips": ["实际 UPDATE 前先用 SELECT 确认影响范围", "CTE 在 UPDATE 中同样可用"],
+    "hint": "CTE 可以用在 UPDATE/DELETE 中",
+    "type": "query",
+    "answer_sql": "WITH review_stats AS (\n    SELECT product_id,\n        COUNT(*) AS review_count,\n        ROUND(AVG(rating), 2) AS avg_rating\n    FROM reviews\n    WHERE is_approved = TRUE\n    GROUP BY product_id\n)\nSELECT p.name, p.sku, rs.review_count, rs.avg_rating\nFROM products p\nJOIN review_stats rs ON rs.product_id = p.id\nWHERE rs.review_count >= 10\nORDER BY rs.avg_rating DESC;",
+    "answer_explanation": "CTE 先聚合评论统计，主查询 JOIN 商品表展示结果。实际 UPDATE 时可以改为：WITH review_stats AS (...) UPDATE products SET metadata = metadata || jsonb_build_object('avg_rating', rs.avg_rating) FROM review_stats rs WHERE products.id = rs.product_id。先 SELECT 确认再 UPDATE 是最佳实践。",
+    "tags": ["CTE", "DML", "聚合"]
+  },
+  {
+    "id": 86,
+    "category": "subquery_cte",
+    "title": "LATERAL JOIN vs 相关子查询",
+    "difficulty": 4,
+    "description": "找出每个仓库中库存量最高的3个商品。请用 LATERAL JOIN 实现，比较与相关子查询的差异。",
+    "knowledge_points": "本题深入探讨 LATERAL JOIN。LATERAL 子查询可以返回多行多列，比 SELECT 中的相关子查询（只能返回单值）更灵活。",
+    "tech_tips": "LATERAL JOIN 返回多行多列; SELECT 子查询只能返回单值; LATERAL 语义更清晰性能更好",
+    "steps": [
+      {"step": 1, "hint": "外层 FROM warehouses"},
+      {"step": 2, "hint": "LATERAL (SELECT ... WHERE warehouse_id = w.id ORDER BY quantity DESC LIMIT 3)"}
+    ],
+    "tips": ["LATERAL 可以返回多行，每组取 Top N 的最佳方案"],
+    "hint": "LATERAL 每组取 Top N",
+    "type": "query",
+    "answer_sql": "SELECT w.name AS warehouse_name, top_stock.product_name, top_stock.quantity\nFROM warehouses w\nJOIN LATERAL (\n    SELECT p.name AS product_name, i.quantity\n    FROM inventory i\n    JOIN products p ON p.id = i.product_id\n    WHERE i.warehouse_id = w.id\n    ORDER BY i.quantity DESC\n    LIMIT 3\n) top_stock ON TRUE\nORDER BY w.name, top_stock.quantity DESC;",
+    "answer_explanation": "LATERAL 子查询对每个仓库独立执行，取库存最高的3个商品。子查询中 i.warehouse_id = w.id 引用外层的仓库 ID。这比窗口函数 ROW_NUMBER 的方案更直观，且数据库可以利用索引优化。",
+    "tags": ["LATERAL JOIN", "每组TopN", "ORDER BY"]
+  },
+  {
+    "id": 87,
+    "category": "subquery_cte",
+    "title": "子查询实现数据透视",
+    "difficulty": 4,
+    "description": "生成一个按品牌和评分的交叉表：每行一个品牌，每列一个评分等级（1-5星），单元格是评论数量。",
+    "knowledge_points": "本题考察用 CASE WHEN 聚合实现数据透视（行转列）。PostgreSQL 也有 crosstab 扩展函数，但 CASE WHEN 是更通用的方案。",
+    "tech_tips": "行转列: SUM(CASE WHEN col = val THEN 1 ELSE 0 END) - 手动透视; crosstab() 扩展函数 - PostgreSQL 专有",
+    "steps": [
+      {"step": 1, "hint": "JOIN brands 和 reviews"},
+      {"step": 2, "hint": "GROUP BY brand"},
+      {"step": 3, "hint": "对每个评分等级用 SUM(CASE WHEN) 计数"}
+    ],
+    "tips": ["这种模式叫做\"行转列\"或\"透视表\"", "列数必须固定（不能动态生成列）"],
+    "hint": "SUM(CASE WHEN rating = N THEN 1 ELSE 0 END) 透视",
+    "type": "query",
+    "answer_sql": "SELECT b.name AS brand,\n    SUM(CASE WHEN r.rating = 5 THEN 1 ELSE 0 END) AS five_star,\n    SUM(CASE WHEN r.rating = 4 THEN 1 ELSE 0 END) AS four_star,\n    SUM(CASE WHEN r.rating = 3 THEN 1 ELSE 0 END) AS three_star,\n    SUM(CASE WHEN r.rating = 2 THEN 1 ELSE 0 END) AS two_star,\n    SUM(CASE WHEN r.rating = 1 THEN 1 ELSE 0 END) AS one_star,\n    COUNT(*) AS total\nFROM brands b\nJOIN products p ON p.brand_id = b.id\nJOIN reviews r ON r.product_id = p.id AND r.is_approved = TRUE\nGROUP BY b.name\nORDER BY total DESC\nLIMIT 15;",
+    "answer_explanation": "SUM(CASE WHEN rating = N THEN 1 ELSE 0 END) 对每个评分等级分别计数，实现行转列（数据透视）。这样一个品牌一行，五个评分等级各一列。这种手动透视方式适用于列数固定的场景。",
+    "tags": ["CASE WHEN", "数据透视", "行转列"]
+  },
+  {
+    "id": 88,
+    "category": "subquery_cte",
+    "title": "复杂 CTE——漏斗分析带转化率",
+    "difficulty": 5,
+    "description": "产品团队需要完整的购买漏斗分析：浏览商品 → 加入购物车 → 下单 → 支付完成 → 已交付。请用 CTE 计算每步的用户数和相邻步骤的转化率。",
+    "knowledge_points": "本题是 CTE 的综合应用。多步骤漏斗分析需要多个 CTE 逐步构建数据，最后计算转化率。",
+    "tech_tips": "多CTE构建漏斗; LAG获取上一步数据; 转化率 = 本步人数 / 上步人数 * 100",
+    "steps": [
+      {"step": 1, "hint": "分别用 CTE 统计每步的独立用户数"},
+      {"step": 2, "hint": "合并为漏斗表"},
+      {"step": 3, "hint": "用 LAG 计算相邻步骤转化率"}
+    ],
+    "tips": ["漏斗每一步应该是用户的子集", "注意去重"],
+    "hint": "多 CTE + LAG 窗口函数",
+    "type": "query",
+    "answer_sql": "WITH funnel AS (\n    SELECT 1 AS step, '浏览商品' AS stage,\n        COUNT(DISTINCT user_id) AS users\n    FROM product_view_logs\n    UNION ALL\n    SELECT 2, '加入购物车',\n        COUNT(DISTINCT user_id)\n    FROM shopping_cart WHERE status IN ('active', 'converted')\n    UNION ALL\n    SELECT 3, '下单',\n        COUNT(DISTINCT user_id)\n    FROM orders\n    UNION ALL\n    SELECT 4, '支付完成',\n        COUNT(DISTINCT o.user_id)\n    FROM orders o JOIN payments p ON p.order_id = o.id WHERE p.status = 'completed'\n    UNION ALL\n    SELECT 5, '已交付',\n        COUNT(DISTINCT user_id)\n    FROM orders WHERE status = 'delivered'\n)\nSELECT step, stage, users,\n    LAG(users) OVER (ORDER BY step) AS prev_step_users,\n    ROUND(users::numeric / NULLIF(LAG(users) OVER (ORDER BY step), 0) * 100, 1) AS conversion_rate\nFROM funnel\nORDER BY step;",
+    "answer_explanation": "五个步骤用 UNION ALL 合并为漏斗表。LAG(users) 获取上一步的用户数，转化率 = 本步用户 / 上步用户。每步用 COUNT(DISTINCT user_id) 确保同一用户只计一次。这种漏斗分析是产品数据分析的核心工具。",
+    "tags": ["CTE", "UNION ALL", "LAG", "漏斗分析", "转化率"]
+  },
+  {
+    "id": 89,
+    "category": "subquery_cte",
+    "title": "WITH RECURSIVE——月度累计销售",
+    "difficulty": 4,
+    "description": "用递归 CTE 生成2025年每月的累计销售额（即1月、1-2月、1-3月...到1-12月的累加值）。",
+    "knowledge_points": "本题展示递归 CTE 的另一种用法——累计计算。虽然窗口函数 SUM() OVER 更适合此场景，但理解递归方式有助于处理更复杂的累计逻辑。",
+    "tech_tips": "递归累加: 每步加上当月值; 窗口函数 SUM() OVER (ORDER BY month) 是更好的替代方案",
+    "steps": [
+      {"step": 1, "hint": "先用 CTE 统计每月销售额"},
+      {"step": 2, "hint": "用窗口函数 SUM() OVER 计算累计值"}
+    ],
+    "tips": ["窗口函数比递归 CTE 更简洁", "递归方式适合有复杂依赖逻辑的累计"],
+    "hint": "SUM() OVER (ORDER BY month) 累计求和",
+    "type": "query",
+    "answer_sql": "WITH monthly_sales AS (\n    SELECT\n        DATE_TRUNC('month', placed_at)::date AS month,\n        SUM(grand_total) AS monthly_revenue\n    FROM orders\n    WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01'\n        AND status NOT IN ('cancelled', 'refunded')\n    GROUP BY month\n)\nSELECT\n    month,\n    ROUND(monthly_revenue, 2) AS monthly_revenue,\n    ROUND(SUM(monthly_revenue) OVER (ORDER BY month), 2) AS cumulative_revenue\nFROM monthly_sales\nORDER BY month;",
+    "answer_explanation": "CTE 先按月统计销售额，窗口函数 SUM() OVER (ORDER BY month) 计算累计值。窗口函数的 ORDER BY 定义了累加的顺序：从第一个月累加到当前月。这比递归 CTE 更简洁高效。",
+    "tags": ["CTE", "窗口函数", "SUM OVER", "累计计算"]
+  },
+  {
+    "id": 90,
+    "category": "subquery_cte",
+    "title": "CTE 综合——同期对比分析",
+    "difficulty": 5,
+    "description": "管理层需要2025年每月与2024年同期的订单对比：包括订单数、收入、平均客单价，以及同比增长率。",
+    "knowledge_points": "本题是 CTE 的综合应用——同比分析。需要分别统计两年的月度数据，再 JOIN 同期对比。这是商业分析中最常见的需求之一。",
+    "tech_tips": "同比: 当年 vs 去年同期; 环比: 当期 vs 上一期; 增长率 = (当期 - 同期) / 同期 * 100",
+    "steps": [
+      {"step": 1, "hint": "CTE1: 2024年各月统计"},
+      {"step": 2, "hint": "CTE2: 2025年各月统计"},
+      {"step": 3, "hint": "按月份 JOIN 对比"},
+      {"step": 4, "hint": "计算同比增长率"}
+    ],
+    "tips": ["同比增长率: (今年 - 去年) / 去年 × 100", "注意去年某月没有数据的情况"],
+    "hint": "分别统计两年数据再 JOIN",
+    "type": "query",
+    "answer_sql": "WITH sales_2024 AS (\n    SELECT EXTRACT(MONTH FROM placed_at)::int AS month,\n        COUNT(*) AS orders_2024,\n        ROUND(SUM(grand_total), 2) AS revenue_2024,\n        ROUND(AVG(grand_total), 2) AS aov_2024\n    FROM orders\n    WHERE placed_at >= '2024-01-01' AND placed_at < '2025-01-01'\n    GROUP BY month\n),\nsales_2025 AS (\n    SELECT EXTRACT(MONTH FROM placed_at)::int AS month,\n        COUNT(*) AS orders_2025,\n        ROUND(SUM(grand_total), 2) AS revenue_2025,\n        ROUND(AVG(grand_total), 2) AS aov_2025\n    FROM orders\n    WHERE placed_at >= '2025-01-01' AND placed_at < '2026-01-01'\n    GROUP BY month\n)\nSELECT\n    COALESCE(s25.month, s24.month) AS month,\n    s24.orders_2024, s25.orders_2025,\n    ROUND((s25.orders_2025 - s24.orders_2024)::numeric / NULLIF(s24.orders_2024, 0) * 100, 1) AS order_growth_pct,\n    s24.revenue_2024, s25.revenue_2025,\n    ROUND((s25.revenue_2025 - s24.revenue_2024) / NULLIF(s24.revenue_2024, 0) * 100, 1) AS revenue_growth_pct\nFROM sales_2024 s24\nFULL JOIN sales_2025 s25 ON s25.month = s24.month\nORDER BY month;",
+    "answer_explanation": "两个 CTE 分别统计 2024 和 2025 年的月度数据，FULL JOIN 按月份对比。同比增长率 = (2025值 - 2024值) / 2024值 × 100。NULLIF 防止去年数据为0时除以零。FULL JOIN 确保只在一年出现的月份也显示。",
+    "tags": ["CTE", "FULL JOIN", "同比分析", "增长率"]
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "id": 199,
+    "category": "advanced_patterns",
+    "title": "乐观锁与悲观锁",
+    "difficulty": 5,
+    "description": "实现商品库存的并发安全扣减。对比乐观锁（version 字段 + 重试）和悲观锁（SELECT FOR UPDATE）两种方案。请分别写出两种方案的 SQL。",
+    "knowledge_points": "并发控制有两种主要模式：1) 乐观锁：假设冲突少，用 version 字段检测冲突，冲突时重试；2) 悲观锁：假设冲突多，用 SELECT FOR UPDATE 锁定行。选择取决于并发程度。",
+    "tech_tips": "乐观锁: UPDATE ... SET version = version + 1 WHERE version = old_version; 悲观锁: SELECT ... FOR UPDATE; FOR UPDATE SKIP LOCKED - 跳过已锁行",
+    "steps": [
+      {"step": 1, "hint": "乐观锁：UPDATE inventory SET quantity = quantity - N, version = version + 1 WHERE id = X AND version = V AND quantity >= N"},
+      {"step": 2, "hint": "检查 affected rows，为 0 则重试"},
+      {"step": 3, "hint": "悲观锁：BEGIN; SELECT ... FOR UPDATE; UPDATE ...; COMMIT;"},
+      {"step": 4, "hint": "FOR UPDATE NOWAIT 立即失败，FOR UPDATE SKIP LOCKED 跳过已锁行"}
+    ],
+    "tips": ["乐观锁适合冲突少的场景（如商品详情更新）", "悲观锁适合冲突多的场景（如秒杀库存）", "FOR UPDATE SKIP LOCKED 适合队列模式"],
+    "hint": "乐观锁用 version 字段，悲观锁用 FOR UPDATE",
+    "type": "design",
+    "answer_sql": "-- 方案1: 乐观锁（CAS - Compare And Swap）\n-- 假设 inventory 表有 version 列\nUPDATE inventory\nSET quantity = quantity - 1,\n    reserved_qty = reserved_qty + 1,\n    updated_at = NOW()\nWHERE product_id = (SELECT id FROM products LIMIT 1)\n  AND quantity >= 1;\n-- 检查返回的 affected rows，如果为 0 表示库存不足或版本冲突，需要重试\n\n-- 方案2: 悲观锁（SELECT FOR UPDATE）\n-- BEGIN;\n-- SELECT id, quantity FROM inventory\n-- WHERE product_id = 'xxx' AND warehouse_id = 'yyy'\n-- FOR UPDATE;  -- 锁定该行，其他事务必须等待\n-- -- 检查 quantity >= 需要的数量\n-- UPDATE inventory SET quantity = quantity - 1 WHERE id = 'locked_id';\n-- COMMIT;\n\n-- 方案3: SKIP LOCKED（队列模式，适合抢购）\nSELECT id, quantity FROM inventory\nWHERE product_id = (SELECT id FROM products WHERE status = 'active' LIMIT 1)\n  AND quantity > 0\nFOR UPDATE SKIP LOCKED\nLIMIT 1;",
+    "answer_explanation": "三种并发控制方案：1) 乐观锁：无需显式加锁，通过 WHERE quantity >= 1 原子性检查，冲突时 affected rows = 0 触发重试。适合低并发；2) 悲观锁：FOR UPDATE 锁定行直到事务结束，保证串行执行。适合高并发；3) SKIP LOCKED：跳过已被锁定的行处理下一个，适合任务队列和抢购场景。",
+    "tags": ["乐观锁", "悲观锁", "FOR UPDATE", "并发控制", "SKIP LOCKED"]
+  },
+  {
+    "id": 200,
+    "category": "advanced_patterns",
+    "title": "物化视图与增量刷新",
+    "difficulty": 5,
+    "description": "为电商仪表盘设计一个物化视图方案。需求：实时展示每个品牌的销售总额、订单数、平均订单金额、最畅销商品。物化视图需要支持并发刷新，不能阻塞读查询。",
+    "knowledge_points": "物化视图（MATERIALIZED VIEW）预计算并存储查询结果。REFRESH MATERIALIZED VIEW 刷新数据。CONCURRENTLY 选项允许并发刷新（需要唯一索引）。适合复杂报表查询的性能优化。",
+    "tech_tips": "CREATE MATERIALIZED VIEW mv AS query; REFRESH MATERIALIZED VIEW CONCURRENTLY mv; 需要唯一索引支持 CONCURRENTLY; 可用 pg_cron 定时刷新",
+    "steps": [
+      {"step": 1, "hint": "设计包含品牌销售汇总的复杂查询"},
+      {"step": 2, "hint": "CREATE MATERIALIZED VIEW 存储查询结果"},
+      {"step": 3, "hint": "创建唯一索引以支持 CONCURRENTLY 刷新"},
+      {"step": 4, "hint": "设置定时刷新策略"}
+    ],
+    "tips": ["CONCURRENTLY 刷新不阻塞读，但需要唯一索引", "物化视图的数据有延迟，适合可以容忍几分钟延迟的场景", "对比：汇总表（手动维护）vs 物化视图（自动刷新）"],
+    "hint": "MATERIALIZED VIEW + CONCURRENTLY + 唯一索引",
+    "type": "design",
+    "answer_sql": "-- 1. 创建物化视图\nCREATE MATERIALIZED VIEW mv_brand_dashboard AS\nWITH brand_sales AS (\n  SELECT\n    b.id AS brand_id,\n    b.name AS brand_name,\n    COUNT(DISTINCT o.id) AS total_orders,\n    SUM(oi.line_total) AS total_revenue,\n    ROUND(AVG(oi.line_total), 2) AS avg_item_value,\n    COUNT(DISTINCT o.user_id) AS unique_customers\n  FROM brands b\n  JOIN products p ON p.brand_id = b.id\n  JOIN order_items oi ON oi.product_id = p.id\n  JOIN orders o ON o.id = oi.order_id\n  WHERE o.status IN ('delivered', 'shipped', 'confirmed')\n  GROUP BY b.id, b.name\n),\ntop_products AS (\n  SELECT DISTINCT ON (p.brand_id)\n    p.brand_id,\n    p.name AS top_product_name,\n    SUM(oi.quantity) AS units_sold\n  FROM products p\n  JOIN order_items oi ON oi.product_id = p.id\n  GROUP BY p.brand_id, p.id, p.name\n  ORDER BY p.brand_id, units_sold DESC\n)\nSELECT\n  bs.brand_id,\n  bs.brand_name,\n  bs.total_orders,\n  bs.total_revenue,\n  bs.avg_item_value,\n  bs.unique_customers,\n  tp.top_product_name,\n  tp.units_sold AS top_product_units\nFROM brand_sales bs\nLEFT JOIN top_products tp ON tp.brand_id = bs.brand_id\nORDER BY bs.total_revenue DESC;\n\n-- 2. 创建唯一索引（CONCURRENTLY 刷新必需）\nCREATE UNIQUE INDEX idx_mv_brand_dashboard\n  ON mv_brand_dashboard(brand_id);\n\n-- 3. 并发刷新（不阻塞读查询）\n-- REFRESH MATERIALIZED VIEW CONCURRENTLY mv_brand_dashboard;\n\n-- 4. 查询物化视图（毫秒级响应）\nSELECT * FROM mv_brand_dashboard LIMIT 10;",
+    "answer_explanation": "物化视图设计：1) 复杂的多表 JOIN + 聚合查询预计算并存储结果；2) CTE 组织逻辑：brand_sales 统计销售汇总，top_products 用 DISTINCT ON 找每个品牌的畅销品；3) 唯一索引 (brand_id) 支持 CONCURRENTLY 刷新——刷新期间不阻塞读查询；4) 可用 pg_cron 或外部调度器定时执行 REFRESH。查询物化视图的响应时间是毫秒级，而原始查询可能需要数秒。",
+    "tags": ["物化视图", "MATERIALIZED VIEW", "CONCURRENTLY", "报表优化", "CTE"]
+  }
+]

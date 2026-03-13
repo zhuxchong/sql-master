@@ -1,0 +1,63 @@
+[
+  {
+    "id": 196,
+    "category": "partitioning",
+    "title": "范围分区——按时间分区订单表",
+    "difficulty": 4,
+    "description": "为订单表设计按月分区的方案。订单表数据量大，按 placed_at 时间范围分区可以显著提升查询性能和数据管理效率。请写出分区表和子分区的创建语句。",
+    "knowledge_points": "PostgreSQL 10+ 支持声明式分区。RANGE 分区按范围划分数据，适合时间序列数据。每个分区是独立的表，可以独立维护（如归档旧分区）。",
+    "tech_tips": "PARTITION BY RANGE (col) - 范围分区; CREATE TABLE ... PARTITION OF parent FOR VALUES FROM (...) TO (...); 分区裁剪自动跳过无关分区",
+    "steps": [
+      {"step": 1, "hint": "CREATE TABLE orders_partitioned (...) PARTITION BY RANGE (placed_at)"},
+      {"step": 2, "hint": "为每个月创建子分区：FOR VALUES FROM ('2025-01-01') TO ('2025-02-01')"},
+      {"step": 3, "hint": "创建默认分区捕获未匹配的数据"},
+      {"step": 4, "hint": "在分区键上创建索引"}
+    ],
+    "tips": ["分区键必须是主键的一部分", "查询必须包含分区键条件才能利用分区裁剪", "可以用脚本自动创建未来的分区"],
+    "hint": "PARTITION BY RANGE + 按月创建子分区",
+    "type": "design",
+    "answer_sql": "-- 1. 创建分区主表\nCREATE TABLE orders_partitioned (\n  id          UUID NOT NULL DEFAULT gen_random_uuid(),\n  order_number VARCHAR(30) NOT NULL,\n  user_id     UUID NOT NULL,\n  grand_total NUMERIC(14,2) NOT NULL,\n  status      VARCHAR(30) NOT NULL DEFAULT 'pending',\n  placed_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  PRIMARY KEY (id, placed_at)  -- 分区键必须在主键中\n) PARTITION BY RANGE (placed_at);\n\n-- 2. 创建月度分区\nCREATE TABLE orders_2025_01 PARTITION OF orders_partitioned\n  FOR VALUES FROM ('2025-01-01') TO ('2025-02-01');\nCREATE TABLE orders_2025_02 PARTITION OF orders_partitioned\n  FOR VALUES FROM ('2025-02-01') TO ('2025-03-01');\nCREATE TABLE orders_2025_03 PARTITION OF orders_partitioned\n  FOR VALUES FROM ('2025-03-01') TO ('2025-04-01');\n\n-- 3. 默认分区（捕获未匹配的数据）\nCREATE TABLE orders_default PARTITION OF orders_partitioned DEFAULT;\n\n-- 4. 每个分区自动继承索引\nCREATE INDEX idx_orders_part_user ON orders_partitioned(user_id);\nCREATE INDEX idx_orders_part_status ON orders_partitioned(status);",
+    "answer_explanation": "范围分区设计：1) 主表定义 PARTITION BY RANGE (placed_at)，不直接存数据；2) 每月一个子分区，FROM 包含 TO 不包含；3) DEFAULT 分区防止数据丢失；4) 主键必须包含分区键（PostgreSQL 要求）；5) 在主表上创建的索引会自动应用到所有分区。查询时 WHERE placed_at 条件会触发分区裁剪，只扫描相关分区。",
+    "tags": ["RANGE分区", "声明式分区", "分区裁剪", "时间序列"]
+  },
+  {
+    "id": 197,
+    "category": "partitioning",
+    "title": "列表分区——按状态分区",
+    "difficulty": 3,
+    "description": "为订单表设计按状态的列表分区。将活跃状态（pending, confirmed, processing, shipped）和完结状态（delivered, cancelled, refunded）分到不同分区，优化活跃订单查询。",
+    "knowledge_points": "LIST 分区按离散值列表划分数据。适合按状态、地区等有限枚举值分区。可以将热数据和冷数据分开存储。",
+    "tech_tips": "PARTITION BY LIST (col) - 列表分区; FOR VALUES IN ('a', 'b') - 指定分区包含的值",
+    "steps": [
+      {"step": 1, "hint": "CREATE TABLE ... PARTITION BY LIST (status)"},
+      {"step": 2, "hint": "创建活跃分区 FOR VALUES IN ('pending', 'confirmed', 'processing', 'shipped')"},
+      {"step": 3, "hint": "创建完结分区 FOR VALUES IN ('delivered', 'cancelled', 'refunded')"}
+    ],
+    "tips": ["LIST 分区适合低基数列（不同值少）", "可以将冷数据分区放到慢存储上", "新增状态值需要修改分区或添加新分区"],
+    "hint": "PARTITION BY LIST + 按业务含义分组状态值",
+    "type": "design",
+    "answer_sql": "-- 1. 创建列表分区主表\nCREATE TABLE orders_by_status (\n  id          UUID NOT NULL DEFAULT gen_random_uuid(),\n  order_number VARCHAR(30) NOT NULL,\n  user_id     UUID NOT NULL,\n  grand_total NUMERIC(14,2) NOT NULL,\n  status      VARCHAR(30) NOT NULL,\n  placed_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  PRIMARY KEY (id, status)  -- 分区键必须在主键中\n) PARTITION BY LIST (status);\n\n-- 2. 活跃订单分区（热数据，频繁读写）\nCREATE TABLE orders_active PARTITION OF orders_by_status\n  FOR VALUES IN ('pending', 'confirmed', 'processing', 'shipped');\n\n-- 3. 完结订单分区（冷数据，主要只读）\nCREATE TABLE orders_completed PARTITION OF orders_by_status\n  FOR VALUES IN ('delivered', 'cancelled', 'refunded');\n\n-- 查询活跃订单时只扫描 orders_active 分区：\n-- EXPLAIN SELECT * FROM orders_by_status WHERE status = 'pending';",
+    "answer_explanation": "LIST 分区按状态值分为两组：活跃和完结。查询活跃订单时，PostgreSQL 自动裁剪掉完结分区，只扫描 orders_active。好处：1) 活跃分区更小，查询更快；2) 完结分区可以放到成本更低的存储；3) 可以对不同分区使用不同的索引策略。",
+    "tags": ["LIST分区", "冷热分离", "分区裁剪"]
+  },
+  {
+    "id": 198,
+    "category": "partitioning",
+    "title": "HASH 分区——均匀分布数据",
+    "difficulty": 3,
+    "description": "为日志表设计 HASH 分区方案。当数据没有明显的范围或分类特征时，HASH 分区可以将数据均匀分布到多个分区中，支持并行查询。",
+    "knowledge_points": "HASH 分区使用哈希函数将数据均匀分布到固定数量的分区。适合没有明显分区键的大表，可以利用并行扫描提高性能。",
+    "tech_tips": "PARTITION BY HASH (col) - 哈希分区; FOR VALUES WITH (MODULUS n, REMAINDER r) - 指定分区号; 数据均匀分布",
+    "steps": [
+      {"step": 1, "hint": "CREATE TABLE ... PARTITION BY HASH (id)"},
+      {"step": 2, "hint": "创建 4 个分区：MODULUS 4, REMAINDER 0/1/2/3"},
+      {"step": 3, "hint": "验证数据均匀分布"}
+    ],
+    "tips": ["HASH 分区不支持分区裁剪（除非 WHERE 条件是精确匹配分区键）", "分区数量选择 2 的幂次方便未来拆分", "主要用于均匀分散写入负载"],
+    "hint": "PARTITION BY HASH + MODULUS/REMAINDER",
+    "type": "design",
+    "answer_sql": "-- 1. 创建 HASH 分区主表\nCREATE TABLE audit_logs_partitioned (\n  id         UUID NOT NULL DEFAULT gen_random_uuid(),\n  user_id    UUID,\n  action     VARCHAR(20) NOT NULL,\n  table_name VARCHAR(100) NOT NULL,\n  record_id  UUID,\n  old_data   JSONB,\n  new_data   JSONB,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  PRIMARY KEY (id)\n) PARTITION BY HASH (id);\n\n-- 2. 创建 4 个均匀分区\nCREATE TABLE audit_logs_p0 PARTITION OF audit_logs_partitioned\n  FOR VALUES WITH (MODULUS 4, REMAINDER 0);\nCREATE TABLE audit_logs_p1 PARTITION OF audit_logs_partitioned\n  FOR VALUES WITH (MODULUS 4, REMAINDER 1);\nCREATE TABLE audit_logs_p2 PARTITION OF audit_logs_partitioned\n  FOR VALUES WITH (MODULUS 4, REMAINDER 2);\nCREATE TABLE audit_logs_p3 PARTITION OF audit_logs_partitioned\n  FOR VALUES WITH (MODULUS 4, REMAINDER 3);\n\n-- 3. 验证分布均匀性\n-- SELECT tableoid::regclass AS partition, COUNT(*)\n-- FROM audit_logs_partitioned GROUP BY 1;",
+    "answer_explanation": "HASH 分区将数据按 id 的哈希值均匀分布到 4 个分区。MODULUS 4 表示总共 4 个分区，REMAINDER 0-3 对应各分区。优势：1) 数据均匀分布，没有热点分区；2) 可以利用并行扫描加速全表查询；3) 每个分区更小，维护更快。缺点：无法按范围裁剪分区。",
+    "tags": ["HASH分区", "均匀分布", "并行查询"]
+  }
+]

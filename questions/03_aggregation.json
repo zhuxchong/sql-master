@@ -1,0 +1,476 @@
+[
+  {
+    "id": 44,
+    "category": "aggregation",
+    "title": "基础聚合——订单统计概览",
+    "difficulty": 2,
+    "description": "管理层需要一个订单概览仪表盘。请统计订单总数、总收入（grand_total 之和）、平均订单金额、最大单笔订单金额和最小单笔订单金额。",
+    "knowledge_points": "本题考察基础聚合函数：COUNT、SUM、AVG、MAX、MIN。这五个是最常用的聚合函数，可以在没有 GROUP BY 的情况下对整个表统计。",
+    "tech_tips": "COUNT(*) - 行数; SUM(col) - 求和; AVG(col) - 平均; MAX(col)/MIN(col) - 最大最小; ROUND(num, n) - 四舍五入",
+    "steps": [
+      {"step": 1, "hint": "在一条 SELECT 中使用所有五个聚合函数"},
+      {"step": 2, "hint": "用 ROUND 控制小数位"}
+    ],
+    "tips": ["没有 GROUP BY 时，聚合函数对整个表生效", "AVG 会忽略 NULL 值"],
+    "hint": "一条 SQL 中使用多个聚合函数",
+    "type": "query",
+    "answer_sql": "SELECT\n    COUNT(*) AS total_orders,\n    ROUND(SUM(grand_total), 2) AS total_revenue,\n    ROUND(AVG(grand_total), 2) AS avg_order_value,\n    MAX(grand_total) AS max_order,\n    MIN(grand_total) AS min_order\nFROM orders;",
+    "answer_explanation": "五个基础聚合函数同时使用，对整个 orders 表进行统计。没有 GROUP BY 表示将所有行视为一组。ROUND 保留两位小数使结果更清晰。",
+    "tags": ["COUNT", "SUM", "AVG", "MAX", "MIN"]
+  },
+  {
+    "id": 45,
+    "category": "aggregation",
+    "title": "GROUP BY——按状态统计订单",
+    "difficulty": 2,
+    "description": "运营需要了解各状态的订单分布。请按订单状态分组，统计每种状态的订单数量和总金额，按总金额降序排列。",
+    "knowledge_points": "本题考察 GROUP BY 分组。GROUP BY 将数据按指定列的值分成若干组，对每组分别执行聚合函数。SELECT 中除聚合函数外的列都必须出现在 GROUP BY 中。",
+    "tech_tips": "GROUP BY col - 按列分组; SELECT 非聚合列必须在 GROUP BY 中; 可以按多列分组",
+    "steps": [
+      {"step": 1, "hint": "GROUP BY status"},
+      {"step": 2, "hint": "SELECT status, COUNT(*), SUM(grand_total)"}
+    ],
+    "tips": ["GROUP BY 后的列和 SELECT 中的非聚合列必须一致"],
+    "hint": "GROUP BY 按状态分组统计",
+    "type": "query",
+    "answer_sql": "SELECT status, COUNT(*) AS order_count, ROUND(SUM(grand_total), 2) AS total_revenue\nFROM orders\nGROUP BY status\nORDER BY total_revenue DESC;",
+    "answer_explanation": "GROUP BY status 将订单按状态分组。每组执行 COUNT 和 SUM 分别统计数量和金额。结果按金额降序，可以清楚看出哪种状态的订单金额最多。",
+    "tags": ["GROUP BY", "COUNT", "SUM"]
+  },
+  {
+    "id": 46,
+    "category": "aggregation",
+    "title": "HAVING——筛选高消费用户",
+    "difficulty": 2,
+    "description": "营销团队要找出总消费超过 5000 美元的用户。请查询每个用户的总消费金额，只返回超过 5000 的用户。",
+    "knowledge_points": "本题考察 HAVING 子句。HAVING 用于在 GROUP BY 分组后对聚合结果进行过滤，相当于对分组后的数据做 WHERE。WHERE 在分组前过滤行，HAVING 在分组后过滤组。",
+    "tech_tips": "HAVING aggregate_expr > value - 过滤分组结果; WHERE 过滤行（分组前），HAVING 过滤组（分组后）",
+    "steps": [
+      {"step": 1, "hint": "JOIN users 和 orders"},
+      {"step": 2, "hint": "GROUP BY 用户"},
+      {"step": 3, "hint": "HAVING SUM(grand_total) > 5000"}
+    ],
+    "tips": ["HAVING 中可以使用聚合函数，WHERE 中不可以", "执行顺序：WHERE → GROUP BY → HAVING"],
+    "hint": "HAVING 对聚合结果过滤",
+    "type": "query",
+    "answer_sql": "SELECT u.username, ROUND(SUM(o.grand_total), 2) AS total_spent\nFROM users u\nJOIN orders o ON o.user_id = u.id\nWHERE o.status = 'delivered'\nGROUP BY u.username\nHAVING SUM(o.grand_total) > 5000\nORDER BY total_spent DESC;",
+    "answer_explanation": "WHERE 在分组前过滤只保留已交付订单，GROUP BY 按用户分组求总消费，HAVING 在分组后过滤只保留总消费 > 5000 的组。这三者的执行顺序是：WHERE → GROUP BY → HAVING。",
+    "tags": ["HAVING", "GROUP BY", "SUM", "JOIN"]
+  },
+  {
+    "id": 47,
+    "category": "aggregation",
+    "title": "COUNT(DISTINCT) 去重计数",
+    "difficulty": 2,
+    "description": "电商报表需要统计每个品牌的独立购买用户数（去重）。请查询每个品牌被多少不同用户购买过，按用户数降序排列。",
+    "knowledge_points": "本题考察 COUNT(DISTINCT col)。普通 COUNT 统计所有行，COUNT(DISTINCT col) 统计列中不重复值的数量。在分析独立用户、独立商品等场景中非常有用。",
+    "tech_tips": "COUNT(DISTINCT col) - 统计不重复值数量; 比 COUNT(col) 更精确地反映\"有多少不同的\"",
+    "steps": [
+      {"step": 1, "hint": "需要关联 products → brands 和 order_items → orders"},
+      {"step": 2, "hint": "用 COUNT(DISTINCT o.user_id) 统计不同用户"},
+      {"step": 3, "hint": "GROUP BY brand"}
+    ],
+    "tips": ["COUNT(DISTINCT) 的性能开销比 COUNT(*) 大", "确保去重的列是正确的"],
+    "hint": "COUNT(DISTINCT user_id) 统计独立用户",
+    "type": "query",
+    "answer_sql": "SELECT b.name AS brand_name, COUNT(DISTINCT o.user_id) AS unique_buyers\nFROM brands b\nJOIN products p ON p.brand_id = b.id\nJOIN order_items oi ON oi.product_id = p.id\nJOIN orders o ON o.id = oi.order_id\nWHERE o.status = 'delivered'\nGROUP BY b.name\nORDER BY unique_buyers DESC;",
+    "answer_explanation": "通过四表 JOIN 关联品牌→商品→订单明细→订单。COUNT(DISTINCT o.user_id) 确保同一用户多次购买同品牌只计一次。不用 DISTINCT 的话，一个用户买了同品牌3次就会被计3次。",
+    "tags": ["COUNT DISTINCT", "多表JOIN", "GROUP BY"]
+  },
+  {
+    "id": 48,
+    "category": "aggregation",
+    "title": "多列 GROUP BY——按月按状态统计",
+    "difficulty": 2,
+    "description": "管理层需要按月份和订单状态的组合查看订单分布。请统计每个月每种状态的订单数量和总金额。",
+    "knowledge_points": "本题考察多列 GROUP BY。按两个或更多列分组时，每个唯一的列值组合形成一个组。常用于多维度交叉分析。",
+    "tech_tips": "GROUP BY col1, col2 - 多列分组; DATE_TRUNC('month', ts) - 截断到月; 多维交叉分析",
+    "steps": [
+      {"step": 1, "hint": "用 DATE_TRUNC('month', placed_at) 得到月份"},
+      {"step": 2, "hint": "GROUP BY 月份和状态"},
+      {"step": 3, "hint": "COUNT 和 SUM 聚合"}
+    ],
+    "tips": ["DATE_TRUNC 将时间戳截断到指定精度", "结果行数 = 月份数 × 状态数"],
+    "hint": "GROUP BY 两列实现多维分析",
+    "type": "query",
+    "answer_sql": "SELECT\n    DATE_TRUNC('month', placed_at)::date AS order_month,\n    status,\n    COUNT(*) AS order_count,\n    ROUND(SUM(grand_total), 2) AS total_revenue\nFROM orders\nGROUP BY order_month, status\nORDER BY order_month DESC, status;",
+    "answer_explanation": "DATE_TRUNC('month', placed_at) 截断到月份（如 2025-03-15 → 2025-03-01）。GROUP BY 两列：月份和状态，产生交叉组合。::date 转为日期格式更易读。",
+    "tags": ["GROUP BY", "DATE_TRUNC", "多维分析"]
+  },
+  {
+    "id": 49,
+    "category": "aggregation",
+    "title": "条件聚合——FILTER 子句",
+    "difficulty": 3,
+    "description": "报表需要在一行中展示每种支付方式的订单数。请用一条 SQL 统计信用卡、PayPal、Apple Pay 的分别支付完成数量。",
+    "knowledge_points": "本题考察条件聚合（Conditional Aggregation）。PostgreSQL 的 FILTER (WHERE condition) 语法可以在一个聚合中应用过滤条件。标准 SQL 用 CASE WHEN 实现。",
+    "tech_tips": "COUNT(*) FILTER (WHERE cond) - PostgreSQL 条件聚合; 等价于 SUM(CASE WHEN cond THEN 1 ELSE 0 END) - 标准SQL写法",
+    "steps": [
+      {"step": 1, "hint": "JOIN payments 和 payment_methods"},
+      {"step": 2, "hint": "用 FILTER 为每种支付方式分别 COUNT"}
+    ],
+    "tips": ["FILTER 是 PostgreSQL 专有语法", "CASE WHEN 写法兼容所有数据库"],
+    "hint": "FILTER (WHERE ...) 条件聚合",
+    "type": "query",
+    "answer_sql": "SELECT\n    COUNT(*) FILTER (WHERE pm.method_type = 'credit_card') AS credit_card_count,\n    COUNT(*) FILTER (WHERE pm.method_type = 'paypal') AS paypal_count,\n    COUNT(*) FILTER (WHERE pm.method_type = 'apple_pay') AS apple_pay_count,\n    COUNT(*) AS total_payments\nFROM payments p\nJOIN payment_methods pm ON pm.id = p.payment_method_id\nWHERE p.status = 'completed';",
+    "answer_explanation": "FILTER (WHERE condition) 让每个 COUNT 只统计满足条件的行。一条查询同时得到多个维度的统计值，避免了多次查询。标准 SQL 等价写法：SUM(CASE WHEN method_type = 'credit_card' THEN 1 ELSE 0 END)。",
+    "tags": ["FILTER", "条件聚合", "COUNT"]
+  },
+  {
+    "id": 50,
+    "category": "aggregation",
+    "title": "CASE WHEN 条件聚合",
+    "difficulty": 3,
+    "description": "电商报表需要统计商品评价分布：好评（4-5星）、中评（3星）、差评（1-2星）的数量和占比。请用 CASE WHEN 实现。",
+    "knowledge_points": "本题考察 CASE WHEN 与聚合函数结合。SUM(CASE WHEN ... THEN 1 ELSE 0 END) 是标准 SQL 中做条件计数的经典写法。",
+    "tech_tips": "SUM(CASE WHEN cond THEN 1 ELSE 0 END) - 条件计数; 占比 = 条件计数 / 总数 * 100",
+    "steps": [
+      {"step": 1, "hint": "用 CASE WHEN 将评分分为好评/中评/差评"},
+      {"step": 2, "hint": "SUM(CASE WHEN ...) 统计各类数量"},
+      {"step": 3, "hint": "计算占比：各类数量 / 总数 * 100"}
+    ],
+    "tips": ["CASE WHEN 条件按顺序匹配", "占比计算注意整数除法问题，用 ::numeric 转换"],
+    "hint": "SUM(CASE WHEN ... THEN 1 ELSE 0 END) 条件计数",
+    "type": "query",
+    "answer_sql": "SELECT\n    COUNT(*) AS total_reviews,\n    SUM(CASE WHEN rating >= 4 THEN 1 ELSE 0 END) AS positive,\n    SUM(CASE WHEN rating = 3 THEN 1 ELSE 0 END) AS neutral,\n    SUM(CASE WHEN rating <= 2 THEN 1 ELSE 0 END) AS negative,\n    ROUND(SUM(CASE WHEN rating >= 4 THEN 1 ELSE 0 END)::numeric / COUNT(*) * 100, 1) AS positive_pct\nFROM reviews\nWHERE is_approved = TRUE;",
+    "answer_explanation": "CASE WHEN 按评分区间分类，SUM 统计每类数量。占比计算：::numeric 确保除法不会截断小数（整数除整数在 PostgreSQL 中会截断）。* 100 转为百分比。",
+    "tags": ["CASE WHEN", "SUM", "条件聚合", "占比计算"]
+  },
+  {
+    "id": 51,
+    "category": "aggregation",
+    "title": "按星期几统计订单量",
+    "difficulty": 2,
+    "description": "运营想知道一周中哪天订单最多。请按星期几统计订单数量和平均金额，按订单数降序排列。",
+    "knowledge_points": "本题考察日期函数 EXTRACT(DOW FROM ...) 与 GROUP BY 的组合。DOW (Day of Week) 返回 0-6，其中 0=Sunday。",
+    "tech_tips": "EXTRACT(DOW FROM ts) - 返回0-6(0=周日); TO_CHAR(ts, 'Day') - 返回星期名称; ISODOW 返回1-7(1=周一)",
+    "steps": [
+      {"step": 1, "hint": "用 EXTRACT(ISODOW FROM placed_at) 或 TO_CHAR 获取星期"},
+      {"step": 2, "hint": "GROUP BY 星期几"},
+      {"step": 3, "hint": "COUNT 和 AVG 聚合"}
+    ],
+    "tips": ["ISODOW: 1=周一 到 7=周日，比 DOW 更直观"],
+    "hint": "EXTRACT(ISODOW FROM timestamp) 提取星期几",
+    "type": "query",
+    "answer_sql": "SELECT\n    EXTRACT(ISODOW FROM placed_at)::int AS day_of_week,\n    TO_CHAR(placed_at, 'Day') AS day_name,\n    COUNT(*) AS order_count,\n    ROUND(AVG(grand_total), 2) AS avg_order_value\nFROM orders\nGROUP BY day_of_week, day_name\nORDER BY order_count DESC;",
+    "answer_explanation": "EXTRACT(ISODOW FROM ...) 提取 ISO 星期（1=周一到7=周日）。TO_CHAR 生成可读的星期名称。GROUP BY 按星期分组可以发现销售的周期性规律。",
+    "tags": ["EXTRACT", "GROUP BY", "TO_CHAR", "日期分析"]
+  },
+  {
+    "id": 52,
+    "category": "aggregation",
+    "title": "嵌套聚合——平均评分最高的品牌",
+    "difficulty": 3,
+    "description": "品牌运营需要找出用户评价最好的品牌。请查询每个品牌的平均评分和评论数量，只返回评论数超过 50 的品牌，按平均评分降序排列。",
+    "knowledge_points": "本题考察多表 JOIN + GROUP BY + HAVING 的综合运用。先关联品牌-商品-评论，再按品牌分组统计，最后用 HAVING 过滤。",
+    "tech_tips": "AVG(col) - 平均值; HAVING COUNT(*) > n - 过滤样本量; ROUND 控制精度",
+    "steps": [
+      {"step": 1, "hint": "brands → products → reviews 三表 JOIN"},
+      {"step": 2, "hint": "GROUP BY 品牌名"},
+      {"step": 3, "hint": "HAVING COUNT(*) > 50 确保样本量足够"},
+      {"step": 4, "hint": "ORDER BY 平均评分降序"}
+    ],
+    "tips": ["低评论数量的品牌平均分不具有统计意义，用 HAVING 过滤", "注意只统计已审核的评论"],
+    "hint": "HAVING COUNT 过滤小样本",
+    "type": "query",
+    "answer_sql": "SELECT b.name AS brand_name, ROUND(AVG(r.rating), 2) AS avg_rating, COUNT(r.id) AS review_count\nFROM brands b\nJOIN products p ON p.brand_id = b.id\nJOIN reviews r ON r.product_id = p.id AND r.is_approved = TRUE\nGROUP BY b.name\nHAVING COUNT(r.id) > 50\nORDER BY avg_rating DESC;",
+    "answer_explanation": "三表 JOIN 关联品牌到评论，GROUP BY 按品牌聚合。HAVING 确保只返回评论数 > 50 的品牌，避免小样本偏差。r.is_approved = TRUE 放在 JOIN ON 中确保只统计已审核评论。",
+    "tags": ["GROUP BY", "HAVING", "AVG", "多表JOIN"]
+  },
+  {
+    "id": 53,
+    "category": "aggregation",
+    "title": "按月统计新增用户与订单",
+    "difficulty": 3,
+    "description": "增长团队需要按月查看新用户注册数和订单数的趋势。请统计每个月的新增用户数和订单数，展示在同一行中。",
+    "knowledge_points": "本题考察子查询与聚合的结合。两个不同维度的统计可以用子查询各自聚合后 JOIN，或使用 FULL OUTER JOIN 合并。",
+    "tech_tips": "DATE_TRUNC('month', ts) - 截断到月; CTE/子查询各自统计后 JOIN; COALESCE 处理 NULL",
+    "steps": [
+      {"step": 1, "hint": "分别统计每月新用户数和每月订单数"},
+      {"step": 2, "hint": "用 FULL JOIN 或子查询合并两个结果"}
+    ],
+    "tips": ["两个维度来自不同的表，不能直接 GROUP BY 在一起", "FULL JOIN 确保即使某月没有用户或没有订单也显示"],
+    "hint": "分别统计再合并",
+    "type": "query",
+    "answer_sql": "WITH monthly_users AS (\n    SELECT DATE_TRUNC('month', created_at)::date AS month, COUNT(*) AS new_users\n    FROM users\n    GROUP BY month\n),\nmonthly_orders AS (\n    SELECT DATE_TRUNC('month', placed_at)::date AS month, COUNT(*) AS order_count\n    FROM orders\n    GROUP BY month\n)\nSELECT\n    COALESCE(mu.month, mo.month) AS month,\n    COALESCE(mu.new_users, 0) AS new_users,\n    COALESCE(mo.order_count, 0) AS order_count\nFROM monthly_users mu\nFULL JOIN monthly_orders mo ON mo.month = mu.month\nORDER BY month;",
+    "answer_explanation": "用两个 CTE 分别统计每月新用户数和订单数，再 FULL JOIN 合并。COALESCE 处理 NULL（某月可能只有用户没有订单，或反过来）。这种\"多维度合并统计\"是数据分析的常见模式。",
+    "tags": ["CTE", "FULL JOIN", "DATE_TRUNC", "COALESCE"]
+  },
+  {
+    "id": 54,
+    "category": "aggregation",
+    "title": "分组排序——每个部门薪资最高的员工",
+    "difficulty": 3,
+    "description": "HR 需要查看每个部门中薪资最高的员工信息。请查询每个部门名称、最高薪资和对应的员工编号。",
+    "knowledge_points": "本题考察\"每组取最值\"问题。GROUP BY 只能返回聚合值（如 MAX(salary)），但无法直接获取对应行的其他列。需要用子查询或窗口函数解决。",
+    "tech_tips": "GROUP BY + MAX 只能得到最大值，不能得到对应行的其他列; 解法：子查询或 DISTINCT ON (PostgreSQL)",
+    "steps": [
+      {"step": 1, "hint": "先 GROUP BY department 得到每部门最高薪资"},
+      {"step": 2, "hint": "再 JOIN 回原表匹配对应的员工"},
+      {"step": 3, "hint": "或者使用 PostgreSQL 的 DISTINCT ON"}
+    ],
+    "tips": ["多个员工薪资相同时要考虑如何处理", "DISTINCT ON 是 PostgreSQL 专有的优雅解法"],
+    "hint": "先找最大值再 JOIN 回原表",
+    "type": "query",
+    "answer_sql": "SELECT DISTINCT ON (d.name)\n    d.name AS department_name, e.employee_number, e.job_title, e.salary\nFROM employees e\nJOIN departments d ON d.id = e.department_id\nWHERE e.status = 'active'\nORDER BY d.name, e.salary DESC;",
+    "answer_explanation": "DISTINCT ON (d.name) 是 PostgreSQL 独有语法，它为每个 department_name 只保留第一行。配合 ORDER BY d.name, e.salary DESC，每个部门保留薪资最高的那行。这比子查询写法更简洁高效。",
+    "tags": ["DISTINCT ON", "GROUP BY", "MAX", "每组取最值"]
+  },
+  {
+    "id": 55,
+    "category": "aggregation",
+    "title": "统计各分类的商品和库存",
+    "difficulty": 3,
+    "description": "采购团队需要按商品分类查看库存概况。请统计每个分类的商品数量、总库存量（所有仓库）和平均基础价格。",
+    "knowledge_points": "本题考察多表 JOIN 后的聚合。需要关联 product_categories → products → inventory，注意一个商品可能在多个仓库有库存。",
+    "tech_tips": "多表 JOIN 后的聚合要注意重复计数; 商品数用 COUNT(DISTINCT p.id); 库存量用 SUM(i.quantity)",
+    "steps": [
+      {"step": 1, "hint": "product_categories → products → inventory"},
+      {"step": 2, "hint": "GROUP BY 分类名"},
+      {"step": 3, "hint": "注意一个商品多个仓库时不要重复计数商品"}
+    ],
+    "tips": ["一个商品在多个仓库有记录，COUNT(p.id) 会重复计数，要用 COUNT(DISTINCT p.id)"],
+    "hint": "注意 JOIN 后的重复行对 COUNT 的影响",
+    "type": "query",
+    "answer_sql": "SELECT pc.name AS category_name,\n    COUNT(DISTINCT p.id) AS product_count,\n    COALESCE(SUM(i.quantity), 0) AS total_stock,\n    ROUND(AVG(DISTINCT p.base_price), 2) AS avg_price\nFROM product_categories pc\nLEFT JOIN products p ON p.category_id = pc.id AND p.status = 'active'\nLEFT JOIN inventory i ON i.product_id = p.id\nGROUP BY pc.name\nORDER BY total_stock DESC;",
+    "answer_explanation": "LEFT JOIN 确保没有商品的分类也显示。COUNT(DISTINCT p.id) 避免因多仓库 inventory 记录导致商品被重复计数。SUM(i.quantity) 累加所有仓库的库存。这是多表聚合中防止重复计数的经典场景。",
+    "tags": ["COUNT DISTINCT", "LEFT JOIN", "GROUP BY", "SUM"]
+  },
+  {
+    "id": 56,
+    "category": "aggregation",
+    "title": "GROUP BY ROLLUP 汇总",
+    "difficulty": 4,
+    "description": "管理层需要按部门和职位查看薪资汇总，同时需要每个部门的小计和全公司总计。请使用 ROLLUP 实现。",
+    "knowledge_points": "本题考察 GROUP BY ROLLUP。ROLLUP 在分组统计的基础上自动添加小计和总计行。ROLLUP(a, b) 会生成 (a,b)、(a)、() 三个层级的聚合。",
+    "tech_tips": "GROUP BY ROLLUP(col1, col2) - 生成小计和总计; GROUPING(col) - 判断是否为汇总行（返回0或1）",
+    "steps": [
+      {"step": 1, "hint": "JOIN employees 和 departments"},
+      {"step": 2, "hint": "GROUP BY ROLLUP(department, job_title)"},
+      {"step": 3, "hint": "用 GROUPING() 判断汇总层级"}
+    ],
+    "tips": ["ROLLUP 的层级从右到左逐层汇总", "CUBE 会生成所有可能的组合，比 ROLLUP 更多"],
+    "hint": "ROLLUP 自动生成小计和总计",
+    "type": "query",
+    "answer_sql": "SELECT\n    COALESCE(d.name, '=== 全公司总计 ===') AS department,\n    COALESCE(e.job_title, CASE WHEN GROUPING(e.job_title) = 1 THEN '--- 部门小计 ---' END) AS job_title,\n    COUNT(*) AS employee_count,\n    ROUND(AVG(e.salary), 2) AS avg_salary,\n    SUM(e.salary) AS total_salary\nFROM employees e\nJOIN departments d ON d.id = e.department_id\nWHERE e.status = 'active'\nGROUP BY ROLLUP(d.name, e.job_title)\nORDER BY d.name NULLS LAST, e.job_title NULLS LAST;",
+    "answer_explanation": "ROLLUP(d.name, e.job_title) 生成三个层级：(部门,职位) 明细行、(部门) 部门小计行（job_title 为 NULL）、() 全公司总计行（两列都 NULL）。GROUPING() 函数判断当前行是明细还是汇总行。",
+    "tags": ["ROLLUP", "GROUPING", "GROUP BY", "汇总"]
+  },
+  {
+    "id": 57,
+    "category": "aggregation",
+    "title": "统计用户行为漏斗",
+    "difficulty": 3,
+    "description": "产品团队需要分析用户购买漏斗。请统计：总注册用户数、有过登录记录的用户数、有过浏览商品的用户数、有过下单的用户数、有过完成订单的用户数。",
+    "knowledge_points": "本题考察跨表的条件聚合。漏斗分析需要对同一维度（用户）在不同表中的存在性进行统计。使用 LEFT JOIN + COUNT(DISTINCT) 或 EXISTS 子查询。",
+    "tech_tips": "COUNT(DISTINCT col) - 统计不重复值; LEFT JOIN 保留所有用户; 漏斗各步骤的统计",
+    "steps": [
+      {"step": 1, "hint": "分别统计每个漏斗步骤的用户数"},
+      {"step": 2, "hint": "可以用子查询或多个 LEFT JOIN"}
+    ],
+    "tips": ["漏斗每一步的用户数应递减", "使用子查询更清晰"],
+    "hint": "分别统计每个漏斗步骤",
+    "type": "query",
+    "answer_sql": "SELECT\n    (SELECT COUNT(*) FROM users) AS total_users,\n    (SELECT COUNT(DISTINCT user_id) FROM login_logs WHERE status = 'success') AS logged_in_users,\n    (SELECT COUNT(DISTINCT user_id) FROM product_view_logs) AS browsed_users,\n    (SELECT COUNT(DISTINCT user_id) FROM orders) AS ordered_users,\n    (SELECT COUNT(DISTINCT user_id) FROM orders WHERE status = 'delivered') AS completed_users;",
+    "answer_explanation": "用标量子查询分别统计每个漏斗步骤的用户数。COUNT(DISTINCT user_id) 确保每个用户只计一次。漏斗应呈递减趋势：注册 > 登录 > 浏览 > 下单 > 完成。",
+    "tags": ["子查询", "COUNT DISTINCT", "漏斗分析"]
+  },
+  {
+    "id": 58,
+    "category": "aggregation",
+    "title": "按时间段分组——每小时订单量",
+    "difficulty": 3,
+    "description": "运维团队需要了解系统的负载分布。请按小时（0-23）统计订单量，找出峰值时段。",
+    "knowledge_points": "本题考察 EXTRACT(HOUR FROM ...) 与 GROUP BY。按小时分组可以发现系统负载的日内规律。",
+    "tech_tips": "EXTRACT(HOUR FROM ts) - 提取小时(0-23); LPAD 补零格式化; GROUP BY 时间段",
+    "steps": [
+      {"step": 1, "hint": "用 EXTRACT(HOUR FROM placed_at) 获取小时"},
+      {"step": 2, "hint": "GROUP BY 小时数并 COUNT"}
+    ],
+    "tips": ["EXTRACT(HOUR) 返回 0-23"],
+    "hint": "EXTRACT(HOUR FROM timestamp)",
+    "type": "query",
+    "answer_sql": "SELECT\n    EXTRACT(HOUR FROM placed_at)::int AS hour_of_day,\n    COUNT(*) AS order_count,\n    ROUND(AVG(grand_total), 2) AS avg_order_value\nFROM orders\nGROUP BY hour_of_day\nORDER BY hour_of_day;",
+    "answer_explanation": "EXTRACT(HOUR FROM placed_at) 提取下单时间的小时部分（0-23）。按小时分组统计可以发现哪些时段是下单高峰。这对系统容量规划和营销活动安排很有帮助。",
+    "tags": ["EXTRACT", "GROUP BY", "时间分析"]
+  },
+  {
+    "id": 59,
+    "category": "aggregation",
+    "title": "聚合后排名——Top N 品类",
+    "difficulty": 3,
+    "description": "销售报表需要展示销售额前5的商品分类。请统计每个分类的总销售额（已交付订单），按销售额降序取前5名。",
+    "knowledge_points": "本题考察聚合 + 排序 + LIMIT 获取 Top N。先 JOIN 关联分类信息，GROUP BY 分类后 SUM 销售额，再排序取前 N。",
+    "tech_tips": "多表 JOIN + GROUP BY + ORDER BY DESC + LIMIT N - Top N 查询",
+    "steps": [
+      {"step": 1, "hint": "order_items → products → product_categories"},
+      {"step": 2, "hint": "WHERE orders.status = 'delivered'"},
+      {"step": 3, "hint": "GROUP BY 分类名，SUM 销售额"},
+      {"step": 4, "hint": "ORDER BY DESC LIMIT 5"}
+    ],
+    "tips": ["Top N 查询：GROUP BY + ORDER BY DESC + LIMIT"],
+    "hint": "聚合后排序取前5",
+    "type": "query",
+    "answer_sql": "SELECT pc.name AS category_name, ROUND(SUM(oi.line_total), 2) AS total_sales\nFROM order_items oi\nJOIN orders o ON o.id = oi.order_id\nJOIN products p ON p.id = oi.product_id\nJOIN product_categories pc ON pc.id = p.category_id\nWHERE o.status = 'delivered'\nGROUP BY pc.name\nORDER BY total_sales DESC\nLIMIT 5;",
+    "answer_explanation": "四表 JOIN 关联订单明细→订单→商品→分类。WHERE 只统计已交付订单。GROUP BY 按分类汇总 SUM(line_total)，ORDER BY DESC + LIMIT 5 取销售额前5。",
+    "tags": ["GROUP BY", "SUM", "LIMIT", "Top N"]
+  },
+  {
+    "id": 60,
+    "category": "aggregation",
+    "title": "百分比统计——各状态订单占比",
+    "difficulty": 3,
+    "description": "运营需要查看各订单状态的占比。请统计每种状态的订单数量和占总订单的百分比。",
+    "knowledge_points": "本题考察窗口函数实现占比计算。COUNT(*) 在 GROUP BY 中统计每组数量，总数可以用窗口函数 SUM(COUNT(*)) OVER() 获取。",
+    "tech_tips": "SUM(COUNT(*)) OVER() - 窗口函数获取总数; 或用子查询获取总数; percentage = count / total * 100",
+    "steps": [
+      {"step": 1, "hint": "GROUP BY status 统计每种状态的数量"},
+      {"step": 2, "hint": "用窗口函数或子查询获取总数"},
+      {"step": 3, "hint": "计算占比 = 数量 / 总数 * 100"}
+    ],
+    "tips": ["整数除法会截断小数，需要 ::numeric 转换"],
+    "hint": "SUM(COUNT(*)) OVER() 获取总数",
+    "type": "query",
+    "answer_sql": "SELECT\n    status,\n    COUNT(*) AS order_count,\n    ROUND(COUNT(*)::numeric / SUM(COUNT(*)) OVER() * 100, 2) AS percentage\nFROM orders\nGROUP BY status\nORDER BY order_count DESC;",
+    "answer_explanation": "SUM(COUNT(*)) OVER() 是窗口函数，在 GROUP BY 之后执行，计算所有组的 COUNT 之和（即总订单数）。每组的占比 = 该组 COUNT / 总数 × 100。::numeric 避免整数除法截断。",
+    "tags": ["GROUP BY", "窗口函数", "占比计算"]
+  },
+  {
+    "id": 61,
+    "category": "aggregation",
+    "title": "STRING_AGG 合并分组内容",
+    "difficulty": 3,
+    "description": "报表需要展示每个用户最近 5 笔订单的订单号（用逗号分隔显示在一行）。请查询消费总额前10的用户及其最近5笔订单号。",
+    "knowledge_points": "本题考察 STRING_AGG 函数和 LATERAL 子查询。STRING_AGG 将多行值合并为一个字符串。LATERAL 允许子查询引用外层表。",
+    "tech_tips": "STRING_AGG(col, ', ') - 合并为逗号分隔字符串; LATERAL JOIN - 子查询引用外层; ORDER BY 内可用于 STRING_AGG",
+    "steps": [
+      {"step": 1, "hint": "先找出消费前10的用户"},
+      {"step": 2, "hint": "对每个用户用子查询取最近5笔订单"},
+      {"step": 3, "hint": "用 STRING_AGG 合并订单号"}
+    ],
+    "tips": ["STRING_AGG 内部的 ORDER BY 控制合并顺序"],
+    "hint": "STRING_AGG + LATERAL 子查询",
+    "type": "query",
+    "answer_sql": "SELECT u.username, u.total_spent, recent.order_numbers\nFROM (\n    SELECT user_id, SUM(grand_total) AS total_spent\n    FROM orders WHERE status = 'delivered'\n    GROUP BY user_id\n    ORDER BY total_spent DESC\n    LIMIT 10\n) u\nJOIN users usr ON usr.id = u.user_id\nJOIN LATERAL (\n    SELECT STRING_AGG(order_number, ', ' ORDER BY placed_at DESC) AS order_numbers\n    FROM (\n        SELECT order_number, placed_at\n        FROM orders\n        WHERE user_id = u.user_id\n        ORDER BY placed_at DESC\n        LIMIT 5\n    ) sub\n) recent ON TRUE\nORDER BY u.total_spent DESC;",
+    "answer_explanation": "先用子查询找到消费前10的用户，LATERAL 子查询对每个用户取最近5笔订单并用 STRING_AGG 合并为逗号分隔字符串。LATERAL 允许子查询引用外层查询的列（u.user_id）。",
+    "tags": ["STRING_AGG", "LATERAL", "子查询"]
+  },
+  {
+    "id": 62,
+    "category": "aggregation",
+    "title": "日环比增长率计算",
+    "difficulty": 4,
+    "description": "分析团队需要计算每日订单量的环比增长率。请统计每天的订单量和相比前一天的增长率百分比。",
+    "knowledge_points": "本题考察 LAG 窗口函数计算环比。LAG(col, n) 获取当前行之前第 n 行的值，常用于计算同比/环比。",
+    "tech_tips": "LAG(col, 1) OVER (ORDER BY ...) - 获取前一行值; 增长率 = (当前 - 上期) / 上期 * 100",
+    "steps": [
+      {"step": 1, "hint": "先按天 GROUP BY 统计订单量"},
+      {"step": 2, "hint": "用 LAG 获取前一天的订单量"},
+      {"step": 3, "hint": "计算增长率"}
+    ],
+    "tips": ["第一天没有前一天数据，LAG 返回 NULL", "除以零要用 NULLIF 处理"],
+    "hint": "LAG 获取前一行数据计算环比",
+    "type": "query",
+    "answer_sql": "WITH daily AS (\n    SELECT placed_at::date AS order_date, COUNT(*) AS order_count\n    FROM orders\n    GROUP BY order_date\n)\nSELECT\n    order_date,\n    order_count,\n    LAG(order_count, 1) OVER (ORDER BY order_date) AS prev_day_count,\n    ROUND(\n        (order_count - LAG(order_count, 1) OVER (ORDER BY order_date))::numeric /\n        NULLIF(LAG(order_count, 1) OVER (ORDER BY order_date), 0) * 100,\n        2\n    ) AS growth_rate_pct\nFROM daily\nORDER BY order_date DESC\nLIMIT 30;",
+    "answer_explanation": "CTE 先按天统计订单量，再用 LAG 窗口函数获取前一天数据。增长率 = (当日 - 前日) / 前日 × 100。NULLIF 防止前日订单量为0时除以零。第一天的增长率为 NULL（没有前一天数据）。",
+    "tags": ["LAG", "窗口函数", "CTE", "环比", "增长率"]
+  },
+  {
+    "id": 63,
+    "category": "aggregation",
+    "title": "GROUPING SETS 多维分析",
+    "difficulty": 4,
+    "description": "管理层需要同时看到按品牌、按分类、以及总计的销售统计。请使用 GROUPING SETS 一次查询生成三个维度的统计结果。",
+    "knowledge_points": "本题考察 GROUPING SETS。它允许在一个 GROUP BY 中指定多个分组集合，一次查询生成多个维度的聚合结果。是 ROLLUP 和 CUBE 的更灵活版本。",
+    "tech_tips": "GROUP BY GROUPING SETS ((a), (b), ()) - 分别按 a、按 b、不分组聚合; GROUPING(col) 判断是否为该维度的汇总行",
+    "steps": [
+      {"step": 1, "hint": "JOIN 关联品牌和分类信息"},
+      {"step": 2, "hint": "GROUP BY GROUPING SETS 指定三个维度"},
+      {"step": 3, "hint": "用 GROUPING() 区分不同维度的行"}
+    ],
+    "tips": ["GROUPING SETS 比分别写三条 SQL 再 UNION ALL 更高效", "GROUPING() 返回0表示该列参与了分组，返回1表示未参与"],
+    "hint": "GROUPING SETS 一次生成多维度统计",
+    "type": "query",
+    "answer_sql": "SELECT\n    COALESCE(b.name, '全部品牌') AS brand,\n    COALESCE(pc.name, '全部分类') AS category,\n    COUNT(*) AS product_count,\n    ROUND(AVG(p.base_price), 2) AS avg_price\nFROM products p\nLEFT JOIN brands b ON b.id = p.brand_id\nLEFT JOIN product_categories pc ON pc.id = p.category_id\nWHERE p.status = 'active'\nGROUP BY GROUPING SETS (\n    (b.name),\n    (pc.name),\n    ()\n)\nORDER BY GROUPING(b.name), GROUPING(pc.name), product_count DESC;",
+    "answer_explanation": "GROUPING SETS 一次生成三个维度的聚合：按品牌统计（pc.name 为 NULL）、按分类统计（b.name 为 NULL）、总计（两列都 NULL）。COALESCE 将 NULL 替换为可读标签。比写三条 SQL + UNION ALL 更高效。",
+    "tags": ["GROUPING SETS", "GROUP BY", "多维分析"]
+  },
+  {
+    "id": 64,
+    "category": "aggregation",
+    "title": "复合聚合——用户 RFM 分析",
+    "difficulty": 4,
+    "description": "营销团队需要进行 RFM（最近购买时间、购买频次、消费金额）客户分析。请查询每个用户的最近一次下单时间（R）、总订单次数（F）、总消费金额（M），只统计已完成订单。",
+    "knowledge_points": "本题考察多个聚合函数组合应用。RFM 是客户价值分析的经典模型：Recency（最近一次交易）、Frequency（交易频率）、Monetary（交易金额）。",
+    "tech_tips": "MAX(date) - 最近日期; COUNT(*) - 频次; SUM(amount) - 金额; 三个聚合函数一起用于 RFM",
+    "steps": [
+      {"step": 1, "hint": "JOIN users 和 orders"},
+      {"step": 2, "hint": "GROUP BY 用户"},
+      {"step": 3, "hint": "MAX(placed_at) 作为 R，COUNT 作为 F，SUM 作为 M"}
+    ],
+    "tips": ["RFM 分析通常会进一步分桶打分", "只统计已完成订单"],
+    "hint": "MAX + COUNT + SUM 三个聚合",
+    "type": "query",
+    "answer_sql": "SELECT\n    u.username,\n    MAX(o.placed_at) AS last_order_date,\n    COUNT(*) AS order_frequency,\n    ROUND(SUM(o.grand_total), 2) AS total_monetary\nFROM users u\nJOIN orders o ON o.user_id = u.id\nWHERE o.status = 'delivered'\nGROUP BY u.id, u.username\nORDER BY total_monetary DESC\nLIMIT 30;",
+    "answer_explanation": "RFM 分析的核心查询：MAX(placed_at) 获取最近下单时间（Recency），COUNT(*) 统计订单频次（Frequency），SUM(grand_total) 统计消费总额（Monetary）。这是客户价值分析和精细化营销的基础。",
+    "tags": ["MAX", "COUNT", "SUM", "RFM分析"]
+  },
+  {
+    "id": 65,
+    "category": "aggregation",
+    "title": "嵌套 GROUP BY——先聚合再聚合",
+    "difficulty": 4,
+    "description": "分析团队想知道\"平均每个品牌有多少个活跃商品\"。请先统计每个品牌的活跃商品数，再对这些数值求平均。",
+    "knowledge_points": "本题考察嵌套聚合。无法直接写 AVG(COUNT(*))，需要先在子查询中 GROUP BY 得到每组的 COUNT，再在外层对 COUNT 值求 AVG。",
+    "tech_tips": "不能直接嵌套聚合函数; 解法：子查询先 GROUP BY COUNT，外层再 AVG; 或用 CTE",
+    "steps": [
+      {"step": 1, "hint": "内层子查询：GROUP BY brand_id COUNT 商品数"},
+      {"step": 2, "hint": "外层对子查询结果 AVG"}
+    ],
+    "tips": ["AVG(COUNT(*)) 是语法错误，聚合函数不能直接嵌套", "需要子查询或 CTE 分层计算"],
+    "hint": "子查询先聚合，外层再聚合",
+    "type": "query",
+    "answer_sql": "SELECT ROUND(AVG(product_count), 2) AS avg_products_per_brand\nFROM (\n    SELECT brand_id, COUNT(*) AS product_count\n    FROM products\n    WHERE status = 'active' AND brand_id IS NOT NULL\n    GROUP BY brand_id\n) brand_counts;",
+    "answer_explanation": "内层子查询按品牌分组统计商品数，外层对这些数值求平均。不能直接写 AVG(COUNT(*))，因为 SQL 不允许嵌套聚合函数。必须用子查询或 CTE 分层计算。",
+    "tags": ["子查询", "嵌套聚合", "AVG", "COUNT"]
+  },
+  {
+    "id": 66,
+    "category": "aggregation",
+    "title": "数组聚合——ARRAY_AGG",
+    "difficulty": 3,
+    "description": "商品管理需要展示每个商品在哪些仓库有库存。请查询每个活跃商品的名称和库存所在仓库名称列表（用数组返回）。",
+    "knowledge_points": "本题考察 ARRAY_AGG 函数。ARRAY_AGG 将多行值聚合为 PostgreSQL 数组类型。与 STRING_AGG 不同，结果是数组而非字符串。",
+    "tech_tips": "ARRAY_AGG(col) - 聚合为数组; ARRAY_AGG(DISTINCT col) - 去重数组; 数组操作: @>, &&, unnest()",
+    "steps": [
+      {"step": 1, "hint": "products → inventory → warehouses"},
+      {"step": 2, "hint": "GROUP BY 商品，ARRAY_AGG 仓库名"}
+    ],
+    "tips": ["ARRAY_AGG 可以包含重复值，用 DISTINCT 去重"],
+    "hint": "ARRAY_AGG 聚合为数组",
+    "type": "query",
+    "answer_sql": "SELECT p.name AS product_name,\n    ARRAY_AGG(DISTINCT w.name ORDER BY w.name) AS warehouse_names,\n    COUNT(DISTINCT w.id) AS warehouse_count\nFROM products p\nJOIN inventory i ON i.product_id = p.id\nJOIN warehouses w ON w.id = i.warehouse_id\nWHERE p.status = 'active' AND i.quantity > 0\nGROUP BY p.id, p.name\nORDER BY warehouse_count DESC\nLIMIT 20;",
+    "answer_explanation": "ARRAY_AGG(DISTINCT w.name ORDER BY w.name) 将仓库名聚合为去重排序的数组。结果类型是 TEXT[]（文本数组），可以在应用中直接使用。比 STRING_AGG 更结构化。",
+    "tags": ["ARRAY_AGG", "GROUP BY", "数组"]
+  },
+  {
+    "id": 67,
+    "category": "aggregation",
+    "title": "聚合中使用 DISTINCT 和 FILTER 的组合",
+    "difficulty": 4,
+    "description": "营销分析需要一次查询得到每个优惠券的使用次数、使用的独立用户数、带来的订单总金额，以及其中已交付订单的金额占比。",
+    "knowledge_points": "本题考察 COUNT、COUNT(DISTINCT)、SUM、FILTER 的综合运用。复杂的聚合查询常需要组合多种聚合技巧。",
+    "tech_tips": "COUNT(*) vs COUNT(DISTINCT col) - 去重; SUM(col) FILTER(WHERE cond) - 条件求和; 多种聚合同时使用",
+    "steps": [
+      {"step": 1, "hint": "coupon_usage JOIN orders 获取订单信息"},
+      {"step": 2, "hint": "GROUP BY coupon"},
+      {"step": 3, "hint": "组合使用 COUNT、COUNT(DISTINCT)、SUM 和 FILTER"}
+    ],
+    "tips": ["注意 COUNT(*) 和 COUNT(DISTINCT user_id) 的区别"],
+    "hint": "多种聚合函数组合使用",
+    "type": "query",
+    "answer_sql": "SELECT c.code, c.name AS coupon_name,\n    COUNT(*) AS usage_count,\n    COUNT(DISTINCT cu.user_id) AS unique_users,\n    ROUND(SUM(o.grand_total), 2) AS total_order_value,\n    ROUND(SUM(o.grand_total) FILTER (WHERE o.status = 'delivered'), 2) AS delivered_value,\n    ROUND(\n        SUM(o.grand_total) FILTER (WHERE o.status = 'delivered') /\n        NULLIF(SUM(o.grand_total), 0) * 100, 1\n    ) AS delivered_pct\nFROM coupon_usage cu\nJOIN coupons c ON c.id = cu.coupon_id\nJOIN orders o ON o.id = cu.order_id\nGROUP BY c.id, c.code, c.name\nORDER BY total_order_value DESC\nLIMIT 20;",
+    "answer_explanation": "一条查询同时展示多个维度：COUNT(*) 总使用次数、COUNT(DISTINCT user_id) 独立用户数、SUM 总金额、SUM FILTER 已交付金额。FILTER 子句让每个聚合可以有独立的过滤条件。",
+    "tags": ["COUNT", "COUNT DISTINCT", "SUM", "FILTER", "综合聚合"]
+  }
+]

@@ -1,0 +1,63 @@
+[
+  {
+    "id": 193,
+    "category": "constraints",
+    "title": "EXCLUSION 约束——防止时间重叠",
+    "difficulty": 4,
+    "description": "设计一个会议室预订系统。使用 EXCLUSION 约束防止同一会议室在同一时间段被重复预订。EXCLUSION 约束是 PostgreSQL 特有的强大功能。",
+    "knowledge_points": "EXCLUSION 约束使用 GiST 索引确保没有两行在指定操作符下冲突。常用于时间范围不重叠、空间不重叠等场景。需要 btree_gist 扩展支持标量类型。",
+    "tech_tips": "EXCLUDE USING gist (room_id WITH =, time_range WITH &&) - 排除同房间时间重叠; && - 范围重叠操作符; tsrange - 时间戳范围类型",
+    "steps": [
+      {"step": 1, "hint": "CREATE EXTENSION IF NOT EXISTS btree_gist"},
+      {"step": 2, "hint": "定义 tstzrange 类型的时间范围列"},
+      {"step": 3, "hint": "添加 EXCLUDE 约束：同 room_id + 时间范围不重叠"}
+    ],
+    "tips": ["需要先安装 btree_gist 扩展", "EXCLUSION 约束比应用层检查更可靠", "tstzrange 比用两个时间戳列更优雅"],
+    "hint": "EXCLUDE USING gist + 范围重叠操作符 &&",
+    "type": "design",
+    "answer_sql": "-- 启用扩展\nCREATE EXTENSION IF NOT EXISTS btree_gist;\n\n-- 会议室预订表\nCREATE TABLE room_bookings (\n  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  room_id    UUID NOT NULL,\n  booked_by  UUID NOT NULL REFERENCES users(id),\n  time_range TSTZRANGE NOT NULL,\n  purpose    VARCHAR(200),\n  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  -- 排除约束：同一房间的预订时间不能重叠\n  EXCLUDE USING gist (\n    room_id WITH =,\n    time_range WITH &&\n  )\n);\n\n-- 测试：\n-- INSERT INTO room_bookings (room_id, booked_by, time_range, purpose)\n-- VALUES ('...', '...', '[2025-03-15 09:00, 2025-03-15 10:00)', 'Meeting');\n-- 同房间重叠时间的插入会被拒绝",
+    "answer_explanation": "EXCLUDE USING gist 创建基于 GiST 索引的排除约束。room_id WITH = 表示同一房间，time_range WITH && 表示时间范围重叠。两个条件同时满足时拒绝插入。tstzrange 使用 [start, end) 表示左闭右开区间。这比应用层的时间冲突检查更安全、更原子。",
+    "tags": ["EXCLUSION", "GiST", "范围类型", "时间不重叠"]
+  },
+  {
+    "id": 194,
+    "category": "constraints",
+    "title": "触发器约束——复杂业务规则",
+    "difficulty": 4,
+    "description": "使用触发器实现一个复杂的业务约束：当订单状态变为 cancelled 时，自动恢复库存。普通 CHECK 约束无法跨表操作，需要使用触发器。",
+    "knowledge_points": "触发器可以在 INSERT/UPDATE/DELETE 前后执行自定义逻辑。BEFORE 触发器可以修改数据或拒绝操作，AFTER 触发器适合副作用操作（如更新其他表）。",
+    "tech_tips": "CREATE FUNCTION + CREATE TRIGGER; NEW/OLD 引用新旧行; TG_OP 获取操作类型; RETURN NEW/OLD/NULL",
+    "steps": [
+      {"step": 1, "hint": "创建触发器函数 restore_inventory_on_cancel()"},
+      {"step": 2, "hint": "在函数中检查 NEW.status = 'cancelled' AND OLD.status != 'cancelled'"},
+      {"step": 3, "hint": "UPDATE inventory 增加对应商品的库存"},
+      {"step": 4, "hint": "CREATE TRIGGER 绑定到 orders 表的 UPDATE 操作"}
+    ],
+    "tips": ["触发器函数必须返回 NEW（BEFORE）或 NULL/NEW（AFTER）", "注意幂等性：取消操作不应重复恢复库存", "使用 WHEN 子句可以避免不必要的触发器执行"],
+    "hint": "AFTER UPDATE 触发器 + 跨表更新",
+    "type": "design",
+    "answer_sql": "-- 1. 触发器函数\nCREATE OR REPLACE FUNCTION restore_inventory_on_cancel()\nRETURNS TRIGGER AS $$\nBEGIN\n  -- 只在状态变为 cancelled 时执行\n  IF NEW.status = 'cancelled' AND OLD.status != 'cancelled' THEN\n    -- 恢复库存\n    UPDATE inventory i\n    SET quantity = i.quantity + oi.quantity,\n        reserved_qty = GREATEST(i.reserved_qty - oi.quantity, 0)\n    FROM order_items oi\n    WHERE oi.order_id = NEW.id\n      AND i.product_id = oi.product_id;\n  END IF;\n  RETURN NEW;\nEND;\n$$ LANGUAGE plpgsql;\n\n-- 2. 创建触发器\nCREATE TRIGGER trg_order_cancel_restore_inventory\n  AFTER UPDATE OF status ON orders\n  FOR EACH ROW\n  WHEN (NEW.status = 'cancelled' AND OLD.status IS DISTINCT FROM 'cancelled')\n  EXECUTE FUNCTION restore_inventory_on_cancel();",
+    "answer_explanation": "触发器函数在订单取消时自动恢复库存：1) AFTER UPDATE OF status 只在 status 列变更时触发；2) WHEN 子句进一步过滤，避免不必要的函数调用；3) 函数内 UPDATE inventory 将对应商品的库存恢复；4) GREATEST(..., 0) 防止 reserved_qty 变为负数。触发器保证了跨表的数据一致性。",
+    "tags": ["TRIGGER", "触发器", "业务约束", "跨表更新"]
+  },
+  {
+    "id": 195,
+    "category": "constraints",
+    "title": "域类型与自定义约束",
+    "difficulty": 3,
+    "description": "使用 PostgreSQL 的 DOMAIN 类型创建可复用的数据类型约束。例如，创建一个邮箱域类型和一个正数金额域类型，让多个表可以复用同一约束定义。",
+    "knowledge_points": "DOMAIN 是基于已有类型的自定义类型，可以附带 CHECK 约束。适合在多个表中复用相同的验证规则，如邮箱格式、金额范围、状态枚举等。",
+    "tech_tips": "CREATE DOMAIN name AS type CHECK (condition); 可以像内置类型一样使用; ALTER DOMAIN 修改约束会影响所有使用该域的列",
+    "steps": [
+      {"step": 1, "hint": "CREATE DOMAIN email_address AS VARCHAR(255) CHECK (VALUE ~ '^[^@]+@[^@]+$')"},
+      {"step": 2, "hint": "CREATE DOMAIN positive_money AS NUMERIC(14,2) CHECK (VALUE >= 0)"},
+      {"step": 3, "hint": "在建表时使用域类型代替基础类型"}
+    ],
+    "tips": ["DOMAIN 约束修改后自动应用到所有使用该域的列", "DOMAIN 可以设置 NOT NULL 和 DEFAULT", "比在每个表上重复写 CHECK 约束更 DRY"],
+    "hint": "CREATE DOMAIN 创建可复用的约束类型",
+    "type": "design",
+    "answer_sql": "-- 1. 邮箱域类型\nCREATE DOMAIN email_address AS VARCHAR(255)\n  CHECK (VALUE ~ '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');\n\n-- 2. 正数金额域类型\nCREATE DOMAIN positive_money AS NUMERIC(14,2)\n  NOT NULL\n  CHECK (VALUE >= 0);\n\n-- 3. 订单状态域类型\nCREATE DOMAIN order_status AS VARCHAR(20)\n  CHECK (VALUE IN ('pending','confirmed','processing','shipped','delivered','cancelled','refunded'));\n\n-- 4. 使用域类型建表\nCREATE TABLE example_domain_orders (\n  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  customer_email email_address NOT NULL,\n  subtotal    positive_money,\n  grand_total positive_money,\n  status      order_status NOT NULL DEFAULT 'pending'\n);",
+    "answer_explanation": "DOMAIN 将类型 + 约束封装为可复用单元：1) email_address 用正则验证邮箱格式；2) positive_money 确保金额非负；3) order_status 限制状态取值。修改 DOMAIN 定义会自动影响所有使用它的列，比在每个表上重复写 CHECK 更易维护。",
+    "tags": ["DOMAIN", "域类型", "CHECK", "可复用约束"]
+  }
+]

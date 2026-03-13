@@ -1,0 +1,351 @@
+[
+  {
+    "id": 1,
+    "category": "basic_query",
+    "title": "查找活跃用户",
+    "difficulty": 1,
+    "description": "业务部门需要了解当前活跃用户的基本情况。请查询所有已激活（is_active = true）且已验证（is_verified = true）的用户，返回其邮箱、用户名和注册时间，按注册时间倒序排列，只取前20条。",
+    "knowledge_points": "本题考察基本的 SELECT 查询和 WHERE 多条件过滤。WHERE 子句中使用 AND 连接多个条件表示同时满足。ORDER BY ... DESC 表示降序排列，LIMIT 用于限制返回行数。",
+    "tech_tips": "ORDER BY column DESC - 按列降序排列; LIMIT n - 限制返回n行; AND - 逻辑与，所有条件同时满足",
+    "steps": [
+      {"step": 1, "hint": "先确定要查询的表和列：users 表的 email、username、created_at"},
+      {"step": 2, "hint": "添加 WHERE 条件：is_active = true AND is_verified = true"},
+      {"step": 3, "hint": "按 created_at 降序排列并限制返回20条"}
+    ],
+    "tips": ["布尔列可以直接写 WHERE is_active 而不用写 = true，但为了可读性建议写明"],
+    "hint": "使用 WHERE + AND 组合条件",
+    "type": "query",
+    "answer_sql": "SELECT email, username, created_at\nFROM users\nWHERE is_active = TRUE AND is_verified = TRUE\nORDER BY created_at DESC\nLIMIT 20;",
+    "answer_explanation": "这是最基础的 SELECT 查询。WHERE 子句使用 AND 连接两个布尔条件，筛选出同时满足\"已激活\"和\"已验证\"的用户。ORDER BY created_at DESC 按注册时间从新到旧排列，LIMIT 20 限制只返回前20条记录。",
+    "tags": ["SELECT", "WHERE", "ORDER BY", "LIMIT"]
+  },
+  {
+    "id": 2,
+    "category": "basic_query",
+    "title": "搜索特定品牌",
+    "difficulty": 1,
+    "description": "市场团队想找出所有品牌名称中包含 'So' 的品牌（不区分大小写），返回品牌名称、slug 和网站地址。",
+    "knowledge_points": "本题考察 LIKE/ILIKE 模糊匹配。LIKE 区分大小写，ILIKE 不区分大小写。通配符 % 匹配任意数量字符，_ 匹配单个字符。",
+    "tech_tips": "ILIKE '%pattern%' - 不区分大小写的模糊匹配; % - 匹配零个或多个任意字符",
+    "steps": [
+      {"step": 1, "hint": "从 brands 表中查询 name、slug、website"},
+      {"step": 2, "hint": "使用 ILIKE 进行不区分大小写的模糊匹配"}
+    ],
+    "tips": ["LIKE 区分大小写，ILIKE 不区分大小写，这是 PostgreSQL 特有的"],
+    "hint": "PostgreSQL 的 ILIKE 可以做不区分大小写的模糊查询",
+    "type": "query",
+    "answer_sql": "SELECT name, slug, website\nFROM brands\nWHERE name ILIKE '%So%';",
+    "answer_explanation": "使用 ILIKE 进行不区分大小写的模糊匹配。'%So%' 表示名称中任意位置包含 'So'（或 'so'、'SO' 等）。ILIKE 是 PostgreSQL 独有的运算符，标准 SQL 中需要用 LOWER() 函数配合 LIKE 实现。",
+    "tags": ["ILIKE", "LIKE", "模糊查询"]
+  },
+  {
+    "id": 3,
+    "category": "basic_query",
+    "title": "查找价格区间内的商品",
+    "difficulty": 1,
+    "description": "运营团队需要查看价格在 100 到 500 美元之间的活跃商品。返回商品名称、SKU、基础价格和状态，按价格升序排列。",
+    "knowledge_points": "本题考察 BETWEEN 范围查询。BETWEEN a AND b 等价于 >= a AND <= b，包含两端值。结合其他条件使用时用 AND 连接。",
+    "tech_tips": "BETWEEN a AND b - 范围查询（包含边界值）; 等价于 column >= a AND column <= b",
+    "steps": [
+      {"step": 1, "hint": "从 products 表查询所需列"},
+      {"step": 2, "hint": "使用 BETWEEN 100 AND 500 筛选价格范围"},
+      {"step": 3, "hint": "添加 status = 'active' 条件，按 base_price 升序排列"}
+    ],
+    "tips": ["BETWEEN 包含两端边界值，如果不想包含可以用 > 和 < 代替"],
+    "hint": "BETWEEN 用于范围查询",
+    "type": "query",
+    "answer_sql": "SELECT name, sku, base_price, status\nFROM products\nWHERE base_price BETWEEN 100 AND 500\n  AND status = 'active'\nORDER BY base_price ASC;",
+    "answer_explanation": "BETWEEN 100 AND 500 筛选价格在 100 到 500 之间（包含边界）的商品。同时添加 status = 'active' 确保只查询活跃商品。ORDER BY base_price ASC 按价格从低到高排列。",
+    "tags": ["BETWEEN", "WHERE", "ORDER BY"]
+  },
+  {
+    "id": 4,
+    "category": "basic_query",
+    "title": "查找特定状态的订单",
+    "difficulty": 1,
+    "description": "客服团队需要查看所有处于 'pending' 或 'processing' 状态的订单。返回订单号、状态、总金额和下单时间，按下单时间倒序排列。",
+    "knowledge_points": "本题考察 IN 运算符。IN (value1, value2, ...) 用于匹配多个可能的值，比多个 OR 条件更简洁。",
+    "tech_tips": "IN (val1, val2, ...) - 匹配列表中的任意值; 等价于 col = val1 OR col = val2 OR ...",
+    "steps": [
+      {"step": 1, "hint": "从 orders 表查询 order_number、status、grand_total、placed_at"},
+      {"step": 2, "hint": "使用 IN ('pending', 'processing') 筛选状态"},
+      {"step": 3, "hint": "按 placed_at 降序排列"}
+    ],
+    "tips": ["IN 比多个 OR 更简洁，当值较多时推荐使用 IN"],
+    "hint": "IN 运算符可以匹配多个值",
+    "type": "query",
+    "answer_sql": "SELECT order_number, status, grand_total, placed_at\nFROM orders\nWHERE status IN ('pending', 'processing')\nORDER BY placed_at DESC;",
+    "answer_explanation": "IN ('pending', 'processing') 匹配状态为 'pending' 或 'processing' 的订单。这比写 status = 'pending' OR status = 'processing' 更简洁。当需要匹配更多值时，IN 的优势更明显。",
+    "tags": ["IN", "WHERE", "ORDER BY"]
+  },
+  {
+    "id": 5,
+    "category": "basic_query",
+    "title": "去重查询商品类别",
+    "difficulty": 1,
+    "description": "产品团队想知道目前商品涵盖了哪些不同的状态值。请查询 products 表中所有不重复的状态值。",
+    "knowledge_points": "本题考察 DISTINCT 去重。SELECT DISTINCT column 返回该列的唯一值集合，自动去除重复行。",
+    "tech_tips": "DISTINCT - 去除结果集中的重复行; 可以用在单列或多列组合上",
+    "steps": [
+      {"step": 1, "hint": "使用 SELECT DISTINCT 查询 products 表的 status 列"}
+    ],
+    "tips": ["DISTINCT 会对整行去重，如果 SELECT 多列，则是多列组合的唯一值"],
+    "hint": "DISTINCT 关键字用于去重",
+    "type": "query",
+    "answer_sql": "SELECT DISTINCT status\nFROM products\nORDER BY status;",
+    "answer_explanation": "SELECT DISTINCT status 返回 products 表中所有不重复的状态值。加上 ORDER BY status 按字母排序，方便查看。预期结果包括：active、archived、discontinued、draft。",
+    "tags": ["DISTINCT", "SELECT"]
+  },
+  {
+    "id": 6,
+    "category": "basic_query",
+    "title": "处理 NULL 值",
+    "difficulty": 1,
+    "description": "数据团队需要找出所有没有设置对比价格（compare_at_price 为 NULL）的活跃商品。返回商品名称、基础价格，并按价格降序排列，取前10条。",
+    "knowledge_points": "本题考察 NULL 值处理。NULL 表示\"未知\"或\"缺失\"，不能用 = NULL 判断，必须用 IS NULL 或 IS NOT NULL。",
+    "tech_tips": "IS NULL - 判断值为空; IS NOT NULL - 判断值不为空; 不能用 = NULL，因为 NULL 不等于任何值（包括自身）",
+    "steps": [
+      {"step": 1, "hint": "从 products 表查询 name 和 base_price"},
+      {"step": 2, "hint": "使用 IS NULL 判断 compare_at_price 为空，同时筛选 status = 'active'"},
+      {"step": 3, "hint": "按价格降序取前10条"}
+    ],
+    "tips": ["切记不要写 WHERE compare_at_price = NULL，这永远不会返回结果", "NULL 与任何值比较（包括另一个 NULL）结果都是 UNKNOWN"],
+    "hint": "判断 NULL 必须用 IS NULL，不能用 =",
+    "type": "query",
+    "answer_sql": "SELECT name, base_price\nFROM products\nWHERE compare_at_price IS NULL\n  AND status = 'active'\nORDER BY base_price DESC\nLIMIT 10;",
+    "answer_explanation": "IS NULL 是判断值为空的正确方式。WHERE compare_at_price = NULL 是初学者常见错误——在 SQL 中 NULL 代表未知值，NULL = NULL 的结果是 UNKNOWN（而非 TRUE），所以必须用 IS NULL 进行判断。",
+    "tags": ["IS NULL", "NULL处理", "WHERE"]
+  },
+  {
+    "id": 7,
+    "category": "basic_query",
+    "title": "多条件组合查询员工信息",
+    "difficulty": 1,
+    "description": "HR 部门需要查找所有在职（status = 'active'）且薪资高于 80000 的员工。返回员工编号、职位、薪资，按薪资降序排列。",
+    "knowledge_points": "本题考察多条件 WHERE 过滤和数值比较。在 WHERE 子句中可以使用 >、<、>=、<=、<>（不等于）等比较运算符。",
+    "tech_tips": "> - 大于; >= - 大于等于; <> 或 != - 不等于; AND - 所有条件同时满足",
+    "steps": [
+      {"step": 1, "hint": "从 employees 表查询所需字段"},
+      {"step": 2, "hint": "WHERE status = 'active' AND salary > 80000"},
+      {"step": 3, "hint": "ORDER BY salary DESC"}
+    ],
+    "tips": ["PostgreSQL 中不等于可以用 <> 或 != 表示，标准 SQL 推荐 <>"],
+    "hint": "组合使用等值比较和大小比较",
+    "type": "query",
+    "answer_sql": "SELECT employee_number, job_title, salary\nFROM employees\nWHERE status = 'active'\n  AND salary > 80000\nORDER BY salary DESC;",
+    "answer_explanation": "使用 AND 连接两个条件：status = 'active' 筛选在职员工，salary > 80000 筛选高薪员工。ORDER BY salary DESC 按薪资从高到低排列。",
+    "tags": ["WHERE", "AND", "比较运算符", "ORDER BY"]
+  },
+  {
+    "id": 8,
+    "category": "basic_query",
+    "title": "用 OR 和优先级查找商品",
+    "difficulty": 1,
+    "description": "营销团队想找出所有精选商品（is_featured = true）或者价格低于 20 美元的活跃商品。返回商品名称、价格和是否精选。",
+    "knowledge_points": "本题考察 OR 条件与运算符优先级。AND 的优先级高于 OR，如果需要先计算 OR，必须用括号明确优先级。",
+    "tech_tips": "OR - 满足任一条件即可; AND 优先级高于 OR; 使用括号 () 明确优先级",
+    "steps": [
+      {"step": 1, "hint": "想想\"精选或低价\"这两个条件之间是什么关系？"},
+      {"step": 2, "hint": "还需要同时满足\"活跃\"的条件，注意 AND 和 OR 的优先级"},
+      {"step": 3, "hint": "用括号把 OR 条件包起来，确保逻辑正确"}
+    ],
+    "tips": ["不加括号时 WHERE a AND b OR c 等同于 WHERE (a AND b) OR c，可能不是你想要的", "建议养成用括号明确优先级的习惯"],
+    "hint": "注意 AND 和 OR 的优先级，用括号明确",
+    "type": "query",
+    "answer_sql": "SELECT name, base_price, is_featured\nFROM products\nWHERE status = 'active'\n  AND (is_featured = TRUE OR base_price < 20)\nORDER BY base_price;",
+    "answer_explanation": "关键在于括号的使用。如果不加括号写成 WHERE status = 'active' AND is_featured = TRUE OR base_price < 20，SQL 会先计算 AND（得到\"活跃且精选的商品\"），再 OR base_price < 20（得到\"活跃精选商品 + 所有低于20的商品（不管是否活跃）\"）。加括号后确保先计算 OR，再和 AND 结合。",
+    "tags": ["OR", "AND", "运算符优先级", "括号"]
+  },
+  {
+    "id": 9,
+    "category": "basic_query",
+    "title": "计算数据行数",
+    "difficulty": 1,
+    "description": "管理层需要了解系统中的基本数据量。请分别查询：总用户数、活跃用户数、已验证用户数。用一条 SQL 语句完成。",
+    "knowledge_points": "本题考察 COUNT 函数和条件计数。COUNT(*) 统计所有行，COUNT(column) 统计非 NULL 行。配合 FILTER 或 CASE WHEN 可以做条件计数。",
+    "tech_tips": "COUNT(*) - 统计总行数; COUNT(col) - 统计非NULL行数; COUNT(*) FILTER (WHERE condition) - 条件计数（PostgreSQL 专有）; SUM(CASE WHEN ... THEN 1 ELSE 0 END) - 通用条件计数",
+    "steps": [
+      {"step": 1, "hint": "使用 COUNT(*) 统计总数"},
+      {"step": 2, "hint": "用 COUNT(*) FILTER (WHERE ...) 分别统计活跃和已验证用户"}
+    ],
+    "tips": ["FILTER 子句是 PostgreSQL 专有语法，标准 SQL 中用 SUM(CASE WHEN ... THEN 1 ELSE 0 END) 替代"],
+    "hint": "COUNT 配合 FILTER 可以在一条语句中做多个条件计数",
+    "type": "query",
+    "answer_sql": "SELECT\n    COUNT(*) AS total_users,\n    COUNT(*) FILTER (WHERE is_active = TRUE) AS active_users,\n    COUNT(*) FILTER (WHERE is_verified = TRUE) AS verified_users\nFROM users;",
+    "answer_explanation": "使用 COUNT(*) FILTER (WHERE condition) 是 PostgreSQL 的条件聚合语法，可以在一次查询中按不同条件分别计数。标准 SQL 中等价写法是 SUM(CASE WHEN is_active THEN 1 ELSE 0 END)。一条 SQL 完成三个统计，避免了多次查表。",
+    "tags": ["COUNT", "FILTER", "聚合函数"]
+  },
+  {
+    "id": 10,
+    "category": "basic_query",
+    "title": "使用 COALESCE 处理默认值",
+    "difficulty": 1,
+    "description": "产品列表页需要展示商品的展示价格：如果有对比价格（compare_at_price）就显示对比价格，否则显示基础价格。查询所有活跃商品的名称和展示价格。",
+    "knowledge_points": "本题考察 COALESCE 函数。COALESCE(a, b, c, ...) 返回参数列表中第一个非 NULL 的值，常用于设置默认值。",
+    "tech_tips": "COALESCE(expr1, expr2, ...) - 返回第一个非NULL的参数; 常用于为可能为NULL的列设置默认值",
+    "steps": [
+      {"step": 1, "hint": "从 products 表查询 name"},
+      {"step": 2, "hint": "使用 COALESCE(compare_at_price, base_price) 作为展示价格"},
+      {"step": 3, "hint": "筛选 status = 'active'"}
+    ],
+    "tips": ["COALESCE 可以接受多个参数，会从左到右返回第一个非 NULL 值"],
+    "hint": "COALESCE 返回第一个非 NULL 的参数",
+    "type": "query",
+    "answer_sql": "SELECT name,\n       COALESCE(compare_at_price, base_price) AS display_price\nFROM products\nWHERE status = 'active'\nORDER BY display_price DESC\nLIMIT 20;",
+    "answer_explanation": "COALESCE(compare_at_price, base_price) 会先检查 compare_at_price 是否为 NULL，如果不是 NULL 则返回它，否则返回 base_price。这是处理可选字段/默认值的常用模式。",
+    "tags": ["COALESCE", "NULL处理", "函数"]
+  },
+  {
+    "id": 11,
+    "category": "basic_query",
+    "title": "使用 CASE WHEN 进行条件分类",
+    "difficulty": 1,
+    "description": "运营团队想按价格段对活跃商品进行分类：低于50为\"经济型\"，50-200为\"中端\"，200-500为\"高端\"，500以上为\"奢华\"。统计每个价格段的商品数量。",
+    "knowledge_points": "本题考察 CASE WHEN 条件表达式和 GROUP BY。CASE WHEN 类似于 if-else，可以在 SQL 中进行条件分支。",
+    "tech_tips": "CASE WHEN condition THEN result ... ELSE default END - 条件分支表达式; 可以在 SELECT、WHERE、ORDER BY 等子句中使用",
+    "steps": [
+      {"step": 1, "hint": "使用 CASE WHEN 定义价格段分类"},
+      {"step": 2, "hint": "按分类 GROUP BY 并 COUNT(*)"},
+      {"step": 3, "hint": "筛选 status = 'active'"}
+    ],
+    "tips": ["CASE WHEN 中的条件按顺序匹配，匹配到第一个就停止", "别忘了 END 关键字结束 CASE 表达式"],
+    "hint": "CASE WHEN 可以在 SELECT 中做条件分类",
+    "type": "query",
+    "answer_sql": "SELECT\n    CASE\n        WHEN base_price < 50 THEN '经济型'\n        WHEN base_price < 200 THEN '中端'\n        WHEN base_price < 500 THEN '高端'\n        ELSE '奢华'\n    END AS price_tier,\n    COUNT(*) AS product_count\nFROM products\nWHERE status = 'active'\nGROUP BY price_tier\nORDER BY product_count DESC;",
+    "answer_explanation": "CASE WHEN 按条件顺序匹配：先检查 < 50，再检查 < 200（此时已排除 < 50 的），以此类推。GROUP BY 可以使用 SELECT 中定义的别名（PostgreSQL 支持）。这种价格分段分析在电商运营中非常常见。",
+    "tags": ["CASE WHEN", "GROUP BY", "COUNT", "条件表达式"]
+  },
+  {
+    "id": 12,
+    "category": "basic_query",
+    "title": "日期范围查询",
+    "difficulty": 1,
+    "description": "财务团队需要查看2025年1月份的所有订单。返回订单号、总金额、下单时间，按金额降序排列。",
+    "knowledge_points": "本题考察日期范围查询。使用 >= 和 < 比直接用 BETWEEN 更灵活，因为 BETWEEN 对时间戳包含结束时间点。",
+    "tech_tips": "DATE '2025-01-01' - 日期字面量; TIMESTAMPTZ 列与 DATE 比较会自动转换; 月初到下月初的范围查询比 BETWEEN 更准确",
+    "steps": [
+      {"step": 1, "hint": "确定2025年1月的时间范围：>= '2025-01-01' AND < '2025-02-01'"},
+      {"step": 2, "hint": "从 orders 表查询并筛选 placed_at 在该范围内"}
+    ],
+    "tips": ["对于 TIMESTAMPTZ 列，推荐用 >= 起始日期 AND < 下一天/月 的方式，而不是 BETWEEN", "BETWEEN '2025-01-01' AND '2025-01-31' 可能会漏掉1月31日当天的部分数据"],
+    "hint": "日期范围查询推荐用 >= 和 < 而非 BETWEEN",
+    "type": "query",
+    "answer_sql": "SELECT order_number, grand_total, placed_at\nFROM orders\nWHERE placed_at >= '2025-01-01'\n  AND placed_at < '2025-02-01'\nORDER BY grand_total DESC;",
+    "answer_explanation": "使用 >= '2025-01-01' AND < '2025-02-01' 精确覆盖整个1月份。如果用 BETWEEN '2025-01-01' AND '2025-01-31'，对于 TIMESTAMPTZ 类型可能漏掉1月31日 00:00:01 之后的数据。这是处理时间戳日期范围查询的最佳实践。",
+    "tags": ["日期查询", "WHERE", "时间范围"]
+  },
+  {
+    "id": 13,
+    "category": "basic_query",
+    "title": "使用 OFFSET 分页",
+    "difficulty": 1,
+    "description": "前端商品列表需要分页显示。假设每页20条，请查询第3页的商品数据。返回商品名称、价格、状态，按创建时间降序排列。",
+    "knowledge_points": "本题考察分页查询。LIMIT 和 OFFSET 配合实现分页：OFFSET 跳过前 N 行，LIMIT 取 M 行。第 P 页的 OFFSET = (P-1) * 每页条数。",
+    "tech_tips": "LIMIT n - 最多返回n行; OFFSET m - 跳过前m行; 第P页: OFFSET = (P-1) * page_size",
+    "steps": [
+      {"step": 1, "hint": "每页20条，第3页需要跳过前 (3-1)*20 = 40 条"},
+      {"step": 2, "hint": "使用 LIMIT 20 OFFSET 40"}
+    ],
+    "tips": ["OFFSET 越大性能越差，大数据量分页建议使用 keyset pagination（基于游标的分页）", "注意先 ORDER BY 再分页，否则结果不确定"],
+    "hint": "第3页 OFFSET = (3-1) × 20 = 40",
+    "type": "query",
+    "answer_sql": "SELECT name, base_price, status\nFROM products\nORDER BY created_at DESC\nLIMIT 20 OFFSET 40;",
+    "answer_explanation": "LIMIT 20 OFFSET 40 表示跳过前40行，取接下来的20行，即第3页数据（第41-60行）。公式为 OFFSET = (page - 1) * page_size。注意：OFFSET 分页在大数据量时性能较差，因为数据库仍需扫描被跳过的行。",
+    "tags": ["LIMIT", "OFFSET", "分页"]
+  },
+  {
+    "id": 14,
+    "category": "basic_query",
+    "title": "字符串函数的使用",
+    "difficulty": 1,
+    "description": "数据清洗需求：查询用户地址信息，将城市名转为大写，将国家代码和邮编组合成\"邮编格式\"（如 'US-10001'）。返回前15条记录。",
+    "knowledge_points": "本题考察字符串函数。UPPER() 转大写，LOWER() 转小写，|| 字符串连接，CONCAT() 也可连接字符串。",
+    "tech_tips": "UPPER(str) - 转大写; LOWER(str) - 转小写; || - 字符串连接运算符; CONCAT(str1, str2, ...) - 连接多个字符串（NULL安全）",
+    "steps": [
+      {"step": 1, "hint": "使用 UPPER(city) 将城市名转大写"},
+      {"step": 2, "hint": "用 || 运算符连接 country_code 和 postal_code"}
+    ],
+    "tips": ["|| 连接时如果任一操作数为 NULL，结果为 NULL；CONCAT 会忽略 NULL", "字符串连接的两种方式各有优劣，选择适合的"],
+    "hint": "|| 是 PostgreSQL 的字符串连接运算符",
+    "type": "query",
+    "answer_sql": "SELECT\n    UPPER(city) AS city_upper,\n    country_code || '-' || postal_code AS postal_format,\n    address_line1\nFROM user_addresses\nLIMIT 15;",
+    "answer_explanation": "UPPER(city) 将城市名转为大写。country_code || '-' || postal_code 用 || 运算符连接字符串。注意：如果 postal_code 为 NULL，整个表达式结果为 NULL。如果需要处理 NULL，可以用 CONCAT(country_code, '-', COALESCE(postal_code, '')) 替代。",
+    "tags": ["UPPER", "字符串连接", "字符串函数"]
+  },
+  {
+    "id": 15,
+    "category": "basic_query",
+    "title": "用 NOT IN 排除特定值",
+    "difficulty": 1,
+    "description": "产品团队想查看所有非\"草稿\"和非\"已归档\"状态的商品。返回名称、状态、价格。",
+    "knowledge_points": "本题考察 NOT IN 排除条件。NOT IN 排除指定值列表中的所有值。也可以用 NOT 和 IN 组合，或用 <> ALL 实现。",
+    "tech_tips": "NOT IN (val1, val2) - 排除列表中的值; 等价于 col <> val1 AND col <> val2; 注意 NOT IN 遇到 NULL 值的陷阱",
+    "steps": [
+      {"step": 1, "hint": "使用 WHERE status NOT IN ('draft', 'archived')"}
+    ],
+    "tips": ["重要陷阱：如果 NOT IN 列表中包含 NULL，则整个结果为空！因为 x <> NULL 永远是 UNKNOWN", "如果列表可能含 NULL，用 NOT EXISTS 替代更安全"],
+    "hint": "NOT IN 可以排除多个值",
+    "type": "query",
+    "answer_sql": "SELECT name, status, base_price\nFROM products\nWHERE status NOT IN ('draft', 'archived')\nORDER BY base_price DESC;",
+    "answer_explanation": "NOT IN ('draft', 'archived') 排除这两个状态的商品。等价于 status <> 'draft' AND status <> 'archived'。重要注意：如果 NOT IN 的子查询结果包含 NULL，整个条件会变成 UNKNOWN，导致返回空结果集。这是 SQL 中著名的 NULL 陷阱之一。",
+    "tags": ["NOT IN", "WHERE", "排除查询"]
+  },
+  {
+    "id": 16,
+    "category": "basic_query",
+    "title": "使用 EXTRACT 提取日期部分",
+    "difficulty": 1,
+    "description": "分析团队需要统计每个月份（不分年份）的订单数量，看看哪个月订单最多。",
+    "knowledge_points": "本题考察日期函数 EXTRACT。EXTRACT(field FROM timestamp) 从时间戳中提取年、月、日、时等部分。",
+    "tech_tips": "EXTRACT(MONTH FROM ts) - 提取月份(1-12); EXTRACT(YEAR FROM ts) - 提取年份; DATE_PART('month', ts) - 等价写法",
+    "steps": [
+      {"step": 1, "hint": "使用 EXTRACT(MONTH FROM placed_at) 提取月份"},
+      {"step": 2, "hint": "按月份 GROUP BY 并 COUNT(*)"},
+      {"step": 3, "hint": "按数量降序排列"}
+    ],
+    "tips": ["EXTRACT 返回 double precision 类型，需要时可以转为 integer", "DATE_PART 和 EXTRACT 功能相同，但语法不同"],
+    "hint": "EXTRACT(MONTH FROM timestamp) 提取月份",
+    "type": "query",
+    "answer_sql": "SELECT\n    EXTRACT(MONTH FROM placed_at)::int AS month,\n    COUNT(*) AS order_count\nFROM orders\nGROUP BY month\nORDER BY order_count DESC;",
+    "answer_explanation": "EXTRACT(MONTH FROM placed_at) 从下单时间中提取月份（1-12）。按月份分组统计订单数量，可以发现哪些月份是销售旺季。::int 将 double precision 转为整数类型，使结果更清晰。",
+    "tags": ["EXTRACT", "日期函数", "GROUP BY"]
+  },
+  {
+    "id": 17,
+    "category": "basic_query",
+    "title": "多列排序",
+    "difficulty": 1,
+    "description": "HR 需要查看员工列表：先按状态排序（active 排最前），然后同状态内按薪资降序。返回员工编号、职位、状态和薪资。",
+    "knowledge_points": "本题考察多列排序。ORDER BY 可以指定多个列，每列可以分别设置 ASC 或 DESC。先按第一列排序，第一列相同时按第二列排序。",
+    "tech_tips": "ORDER BY col1 ASC, col2 DESC - 多列排序，各列可独立指定方向; NULLS FIRST/LAST - 控制NULL值排序位置",
+    "steps": [
+      {"step": 1, "hint": "ORDER BY 可以有多列，用逗号分隔"},
+      {"step": 2, "hint": "状态按字母排序 active 自然在前，薪资按 DESC 排列"}
+    ],
+    "tips": ["默认 NULL 值在 ASC 时排最后，DESC 时排最前。可用 NULLS FIRST/LAST 控制"],
+    "hint": "ORDER BY 支持多列排序",
+    "type": "query",
+    "answer_sql": "SELECT employee_number, job_title, status, salary\nFROM employees\nORDER BY status ASC, salary DESC;",
+    "answer_explanation": "ORDER BY status ASC 先按状态字母顺序排列（active 排最前），salary DESC 在相同状态内按薪资从高到低排列。多列排序是日常查询中非常常用的功能。",
+    "tags": ["ORDER BY", "多列排序"]
+  },
+  {
+    "id": 18,
+    "category": "basic_query",
+    "title": "使用 EXISTS 检查关联数据",
+    "difficulty": 1,
+    "description": "运营需要找出所有有至少一个变体（sku_variants）的商品。返回商品名称和 SKU。",
+    "knowledge_points": "本题考察 EXISTS 子查询。EXISTS 检查子查询是否返回至少一行，如果返回则条件为 TRUE。相比 IN，EXISTS 在关联子查询中通常性能更好。",
+    "tech_tips": "EXISTS (subquery) - 如果子查询返回至少一行则为TRUE; 子查询中通常用 SELECT 1 即可; 常与关联子查询配合使用",
+    "steps": [
+      {"step": 1, "hint": "使用 WHERE EXISTS (SELECT 1 FROM sku_variants WHERE ...)"},
+      {"step": 2, "hint": "在子查询中关联 sku_variants.product_id = products.id"}
+    ],
+    "tips": ["EXISTS 只关心子查询是否有结果，不关心具体返回什么，所以用 SELECT 1 即可", "EXISTS 一旦找到一行就停止扫描，比 COUNT(*) > 0 更高效"],
+    "hint": "EXISTS 检查子查询是否有结果",
+    "type": "query",
+    "answer_sql": "SELECT p.name, p.sku\nFROM products p\nWHERE EXISTS (\n    SELECT 1\n    FROM sku_variants sv\n    WHERE sv.product_id = p.id\n)\nORDER BY p.name;",
+    "answer_explanation": "EXISTS 子查询检查 sku_variants 表中是否存在匹配 product_id 的记录。一旦找到一行匹配就返回 TRUE，不会继续扫描。这比 WHERE p.id IN (SELECT product_id FROM sku_variants) 在大数据量时通常性能更好。",
+    "tags": ["EXISTS", "子查询", "关联查询"]
+  }
+]

@@ -1,0 +1,244 @@
+[
+  {
+    "id": 186,
+    "category": "index_strategy",
+    "title": "B-Tree 索引基础",
+    "difficulty": 2,
+    "description": "为 orders 表的常见查询创建合适的 B-Tree 索引。分析哪些列需要索引。",
+    "knowledge_points": "本题考察 B-Tree 索引基础。B-Tree 是 PostgreSQL 默认的索引类型，适合等值查询和范围查询。索引加速读但增加写开销。",
+    "tech_tips": "CREATE INDEX idx_name ON table(col) - 创建索引; B-Tree: 默认, 等值+范围; 索引成本: 加速读, 减慢写, 占用空间",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "分析常见查询的 WHERE 条件"
+      },
+      {
+        "step": 2,
+        "hint": "为高频查询列创建索引"
+      },
+      {
+        "step": 3,
+        "hint": "考虑复合索引的列顺序"
+      }
+    ],
+    "tips": [
+      "主键和唯一约束自动创建索引",
+      "外键列通常需要手动创建索引",
+      "不要为小表创建索引"
+    ],
+    "hint": "分析查询模式决定索引策略",
+    "type": "design",
+    "answer_sql": "-- orders 表的索引策略\n-- 已有：主键索引(id), 唯一索引(order_number)\n\n-- 1. 外键索引（加速 JOIN）\nCREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders(user_id);\n\n-- 2. 状态查询（WHERE status = 'shipped'）\nCREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);\n\n-- 3. 时间范围查询（WHERE placed_at BETWEEN ...）\nCREATE INDEX IF NOT EXISTS idx_orders_placed_at ON orders(placed_at);\n\n-- 4. 复合索引（按用户和时间查询）\nCREATE INDEX IF NOT EXISTS idx_orders_user_placed ON orders(user_id, placed_at DESC);",
+    "answer_explanation": "索引策略根据查询模式设计：外键列(user_id)加速 JOIN，状态列加速筛选，时间列加速范围查询。复合索引 (user_id, placed_at DESC) 优化\"某用户最近订单\"查询。",
+    "tags": [
+      "B-Tree",
+      "CREATE INDEX",
+      "索引策略"
+    ]
+  },
+  {
+    "id": 187,
+    "category": "index_strategy",
+    "title": "复合索引与列顺序",
+    "difficulty": 3,
+    "description": "解释复合索引 (status, placed_at) 和 (placed_at, status) 的区别。针对不同查询选择正确的列顺序。",
+    "knowledge_points": "本题考察复合索引的列顺序。复合索引遵循最左前缀原则：只有从最左列开始连续使用才能利用索引。列顺序影响查询性能。",
+    "tech_tips": "最左前缀原则: (a,b,c) 索引可用于 WHERE a=, WHERE a= AND b=, WHERE a= AND b= AND c=; 不能直接用于 WHERE b= 或 WHERE c=",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "分析 (status, placed_at) 适合什么查询"
+      },
+      {
+        "step": 2,
+        "hint": "分析 (placed_at, status) 适合什么查询"
+      },
+      {
+        "step": 3,
+        "hint": "选择性高的列放前面"
+      }
+    ],
+    "tips": [
+      "等值查询的列放前面，范围查询的列放后面",
+      "选择性 = 不同值的数量 / 总行数"
+    ],
+    "hint": "最左前缀原则 + 等值在前范围在后",
+    "type": "design",
+    "answer_sql": "-- 复合索引列顺序分析\n\n-- 索引1: (status, placed_at)\n-- 适合: WHERE status = 'shipped' AND placed_at > '2025-01-01'\n-- 原因: status 等值匹配后在 placed_at 上做范围扫描\nEXPLAIN SELECT * FROM orders\nWHERE status = 'shipped' AND placed_at > NOW() - INTERVAL '30 days';\n\n-- 索引2: (placed_at, status)\n-- 适合: WHERE placed_at > '2025-01-01'（无论是否有 status 条件）\n-- 不适合: WHERE status = 'shipped'（跳过了第一列）\n\n-- 结论: 如果主要按状态+时间查询，用 (status, placed_at)\n-- 如果主要按时间范围查询，用 (placed_at);",
+    "answer_explanation": "复合索引 (status, placed_at)：先按 status 等值定位，再在该状态内按 placed_at 范围扫描，非常高效。反过来 (placed_at, status)：先按时间范围扫描，但无法高效利用 status。原则：等值列在前，范围列在后。",
+    "tags": [
+      "复合索引",
+      "最左前缀",
+      "列顺序"
+    ]
+  },
+  {
+    "id": 188,
+    "category": "index_strategy",
+    "title": "部分索引——条件索引",
+    "difficulty": 3,
+    "description": "为只查询活跃商品的场景创建部分索引。部分索引只索引满足条件的行，更小更快。",
+    "knowledge_points": "本题考察部分索引（Partial Index）。WHERE 条件限定索引只包含满足条件的行，减少索引大小，提高效率。",
+    "tech_tips": "CREATE INDEX ON table(col) WHERE condition - 部分索引; 只有查询条件匹配时才会使用; 适合: 大部分查询只访问部分数据",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "CREATE INDEX ... WHERE status = 'active'"
+      },
+      {
+        "step": 2,
+        "hint": "查询也需要包含 WHERE status = 'active' 才能命中"
+      }
+    ],
+    "tips": [
+      "部分索引只在查询条件匹配时使用",
+      "适合热数据占比小的场景（如活跃订单占10%）"
+    ],
+    "hint": "CREATE INDEX ... WHERE condition",
+    "type": "design",
+    "answer_sql": "-- 部分索引：只索引活跃商品\nCREATE INDEX idx_products_active_price\n  ON products(base_price)\n  WHERE status = 'active';\n\n-- 这个索引只包含 status='active' 的行\n-- 如果活跃商品只占30%，索引大小只有全量索引的30%\n\n-- 会使用索引的查询：\nEXPLAIN ANALYZE\nSELECT name, base_price FROM products\nWHERE status = 'active' AND base_price > 100\nORDER BY base_price;\n\n-- 不会使用索引的查询（条件不匹配）：\n-- SELECT * FROM products WHERE status = 'draft';",
+    "answer_explanation": "部分索引只索引 status='active' 的行，索引更小、维护更快。查询必须包含 WHERE status = 'active' 条件才能使用该索引。适合数据分布不均匀的场景。",
+    "tags": [
+      "部分索引",
+      "Partial Index",
+      "条件索引"
+    ]
+  },
+  {
+    "id": 189,
+    "category": "index_strategy",
+    "title": "GIN 索引——全文搜索与 JSONB",
+    "difficulty": 4,
+    "description": "为全文搜索和 JSONB 查询创建 GIN 索引。GIN 索引适合多值元素的包含查询。",
+    "knowledge_points": "本题考察 GIN（Generalized Inverted Index）索引。GIN 适合数组、JSONB、全文搜索等多值数据类型的查询。",
+    "tech_tips": "GIN: 适合 @>, ?, ?|, ?&, @@ 操作符; CREATE INDEX USING GIN (col) - GIN索引; jsonb_path_ops - JSONB优化选项",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "JSONB 列创建 GIN 索引"
+      },
+      {
+        "step": 2,
+        "hint": "全文搜索创建 GIN(to_tsvector(...)) 索引"
+      }
+    ],
+    "tips": [
+      "GIN 索引构建慢但查询快",
+      "GIN 适合读多写少场景",
+      "jsonb_path_ops 更小但只支持 @> 操作"
+    ],
+    "hint": "CREATE INDEX USING GIN",
+    "type": "design",
+    "answer_sql": "-- 1. JSONB GIN 索引（支持所有 JSONB 操作符）\nCREATE INDEX idx_products_metadata_gin\n  ON products USING GIN (metadata);\n\n-- 2. JSONB GIN 索引（jsonb_path_ops，更小更快但只支持 @>）\nCREATE INDEX idx_products_metadata_pathops\n  ON products USING GIN (metadata jsonb_path_ops);\n\n-- 3. 全文搜索 GIN 索引\nCREATE INDEX idx_posts_search\n  ON posts USING GIN (\n    to_tsvector('english', COALESCE(title, '') || ' ' || COALESCE(body, ''))\n  );\n\n-- 使用示例：\n-- SELECT * FROM products WHERE metadata @> '{\"color\": \"red\"}';\n-- SELECT * FROM posts WHERE to_tsvector(...) @@ to_tsquery('search term');",
+    "answer_explanation": "GIN 索引将 JSONB/数组中的每个元素都索引，支持快速的包含查询（@>）和键存在查询（?）。jsonb_path_ops 比默认操作类更小更快，但只支持 @> 操作。全文搜索的 GIN 索引可以极大加速文本搜索。",
+    "tags": [
+      "GIN",
+      "JSONB索引",
+      "全文搜索索引"
+    ]
+  },
+  {
+    "id": 190,
+    "category": "index_strategy",
+    "title": "覆盖索引——INCLUDE 子句",
+    "difficulty": 4,
+    "description": "创建覆盖索引避免回表查询。使用 INCLUDE 将非搜索列包含在索引中。",
+    "knowledge_points": "本题考察覆盖索引（Index-Only Scan）。当查询的所有列都在索引中时，不需要回表读取数据页，性能更好。",
+    "tech_tips": "CREATE INDEX ON table(col1) INCLUDE (col2, col3) - 覆盖索引; Index-Only Scan: 不需要回表; INCLUDE 列不参与排序但存在于索引中",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "分析查询需要的列"
+      },
+      {
+        "step": 2,
+        "hint": "搜索列放在 ON 后，展示列放在 INCLUDE 中"
+      },
+      {
+        "step": 3,
+        "hint": "EXPLAIN 确认 Index Only Scan"
+      }
+    ],
+    "tips": [
+      "Index Only Scan 是最快的扫描方式",
+      "INCLUDE 不增加索引排序成本"
+    ],
+    "hint": "INCLUDE 子句创建覆盖索引",
+    "type": "design",
+    "answer_sql": "-- 覆盖索引：搜索 status + placed_at，同时返回 order_number 和 grand_total\nCREATE INDEX idx_orders_covering\n  ON orders(status, placed_at DESC)\n  INCLUDE (order_number, grand_total);\n\n-- 此查询可以 Index Only Scan（不回表）：\nEXPLAIN ANALYZE\nSELECT order_number, grand_total, placed_at\nFROM orders\nWHERE status = 'shipped'\n  AND placed_at > NOW() - INTERVAL '7 days'\nORDER BY placed_at DESC;",
+    "answer_explanation": "INCLUDE (order_number, grand_total) 将这两列包含在索引中但不参与排序。查询只需要读索引就能返回所有列，无需回表读数据页。EXPLAIN 会显示 Index Only Scan。",
+    "tags": [
+      "覆盖索引",
+      "INCLUDE",
+      "Index Only Scan"
+    ]
+  },
+  {
+    "id": 191,
+    "category": "index_strategy",
+    "title": "表达式索引——函数索引",
+    "difficulty": 3,
+    "description": "为日期截断和小写转换等表达式创建函数索引。当 WHERE 条件使用函数时，普通索引无法命中。",
+    "knowledge_points": "本题考察表达式索引。当查询在列上使用函数（如 LOWER(), DATE_TRUNC()）时，普通索引无法使用。需要在函数表达式上创建索引。",
+    "tech_tips": "CREATE INDEX ON table((LOWER(col))) - 函数索引; CREATE INDEX ON table((col::date)) - 类型转换索引; 查询必须使用相同表达式才命中",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "CREATE INDEX ON users ((LOWER(email)))"
+      },
+      {
+        "step": 2,
+        "hint": "查询 WHERE LOWER(email) = 'xxx' 时命中"
+      }
+    ],
+    "tips": [
+      "表达式索引只对相同表达式生效",
+      "LOWER(email) 的索引不会被 email = 'xxx' 使用"
+    ],
+    "hint": "CREATE INDEX ON table((expression))",
+    "type": "design",
+    "answer_sql": "-- 1. 小写搜索的函数索引\nCREATE INDEX idx_users_lower_email ON users ((LOWER(email)));\n-- 查询：WHERE LOWER(email) = 'user@example.com'\n\n-- 2. 日期截断索引\nCREATE INDEX idx_orders_date ON orders ((placed_at::date));\n-- 查询：WHERE placed_at::date = '2025-03-01'\n\n-- 3. JSONB 键提取索引\nCREATE INDEX idx_products_color ON products ((metadata ->> 'color'));\n-- 查询：WHERE metadata ->> 'color' = 'red'\n\n-- 验证索引使用：\nEXPLAIN ANALYZE SELECT * FROM users WHERE LOWER(email) = 'user@example.com';",
+    "answer_explanation": "表达式索引对函数调用的结果建索引。LOWER(email) 索引使大小写不敏感搜索使用索引扫描。placed_at::date 索引使按日期查询高效。查询中的表达式必须与索引定义完全相同。",
+    "tags": [
+      "表达式索引",
+      "函数索引",
+      "LOWER"
+    ]
+  },
+  {
+    "id": 192,
+    "category": "index_strategy",
+    "title": "索引维护与监控",
+    "difficulty": 4,
+    "description": "查询数据库中的索引使用情况，找出未使用的索引和缺失的索引。",
+    "knowledge_points": "本题考察索引监控与维护。未使用的索引浪费空间和写入性能。pg_stat_user_indexes 记录索引使用统计。",
+    "tech_tips": "pg_stat_user_indexes - 索引使用统计; idx_scan = 0 → 未使用; pg_size_pretty(pg_relation_size()) - 索引大小; REINDEX - 重建索引",
+    "steps": [
+      {
+        "step": 1,
+        "hint": "查询 pg_stat_user_indexes 找未使用索引"
+      },
+      {
+        "step": 2,
+        "hint": "查看索引大小"
+      },
+      {
+        "step": 3,
+        "hint": "分析是否应该删除"
+      }
+    ],
+    "tips": [
+      "统计数据需要一段时间的真实查询才准确",
+      "不要删除主键和唯一约束的索引"
+    ],
+    "hint": "pg_stat_user_indexes 监控索引使用",
+    "type": "design",
+    "answer_sql": "-- 1. 查看索引使用情况\nSELECT schemaname, relname AS table_name, indexrelname AS index_name,\n       idx_scan AS times_used,\n       pg_size_pretty(pg_relation_size(indexrelid)) AS index_size\nFROM pg_stat_user_indexes\nORDER BY idx_scan, pg_relation_size(indexrelid) DESC;\n\n-- 2. 找出未使用的索引（idx_scan = 0）\n-- SELECT indexrelname, relname, idx_scan\n-- FROM pg_stat_user_indexes\n-- WHERE idx_scan = 0 AND indexrelname NOT LIKE '%pkey%'\n-- ORDER BY pg_relation_size(indexrelid) DESC;",
+    "answer_explanation": "pg_stat_user_indexes 记录每个索引被扫描的次数（idx_scan）。idx_scan = 0 表示索引从未被使用，可能可以删除以节省空间和写入开销。但要注意：统计是从上次重置以来的，且不包括维护操作使用的索引。",
+    "tags": [
+      "索引监控",
+      "pg_stat_user_indexes",
+      "索引维护"
+    ]
+  }
+]
